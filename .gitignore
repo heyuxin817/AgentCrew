@@ -1,0 +1,12 @@
+local-checks/
+.ruff_cache/
+__pycache__/
+*.pyc
+*.sqlite*
+demo-state*/
+runs/
+dist/
+*.zip
+.env*
+
+.agentcrew-dsh
