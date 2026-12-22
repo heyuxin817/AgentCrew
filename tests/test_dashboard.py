@@ -3,7 +3,6 @@ import sys
 import json
 import contextlib
 import io
-import time
 import socket
 import unittest
 from pathlib import Path
@@ -15,7 +14,16 @@ import dashboard  # noqa: E402
 
 class Board(unittest.TestCase):
     def test_start(self):
+        real_popen = dashboard.subprocess.Popen
+        children = []
+
+        def track(*a, **kw):
+            proc = real_popen(*a, **kw)
+            children.append(proc)
+            return proc
+
         with (
+            patch.object(dashboard.subprocess, "Popen", side_effect=track),
             tempfile.TemporaryDirectory() as tmp,
             patch.object(dashboard.webbrowser, "open", return_value=True) as op,
             socket.socket() as sock,
@@ -54,7 +62,8 @@ class Board(unittest.TestCase):
                 print(first["mode"])
             finally:
                 run("--stop")
-                time.sleep(0.4)
+                for proc in children:
+                    proc.wait(timeout=8)
 
 
 if __name__ == "__main__":

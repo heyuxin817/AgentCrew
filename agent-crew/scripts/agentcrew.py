@@ -14,10 +14,13 @@ import sys
 import threading
 import time
 
-MODES = {"eco": (1, 1, 3), "standard": (2, 2, 6), "deep": (4, 3, 10)}
+MODES = {"eco": (1, 1), "standard": (2, 2), "deep": (4, 3)}
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inventory  # noqa: E402
 import supervisor  # noqa: E402
+import guard
+import options  # noqa: E402
+import budget  # noqa: E402
 
 REAL = ("codex", "codebuddy", "dsh", "antigravity")
 MOCK = ("mock", "mock-peer")
@@ -58,7 +61,19 @@ def discover():
         result[name] = dict(
             path=p, login="unknown", adapter=name in REAL, verified=False
         )
-    return inventory.enrich(result)
+    result = inventory.enrich(result)
+    if os.getenv("AGENTCREW_AGY"):
+        path = Path(os.environ["AGENTCREW_AGY"])
+        require(
+            path.is_absolute()
+            and path.is_file()
+            and path.name.lower() in ("agy", "agy.exe"),
+            "Invalid AGY path",
+        )
+        result["antigravity"].update(
+            path=str(path), source="AGENTCREW_AGY", level="已适配"
+        )
+    return result
 
 
 def digest(data):
@@ -72,7 +87,7 @@ def connect(home):
 
 
 def init(home, mode, budget):
-    require(0 <= budget <= MODES[mode][2], "Budget exceeds preset")
+    require(-1 <= budget <= 2**63 - 1, "Invalid launch cap")
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (home / "crew.sqlite").open("xb"):
         pass
@@ -87,6 +102,9 @@ def init(home, mode, budget):
       body TEXT, ref INT);
     """)
     db.execute("INSERT INTO policy VALUES(?,?,0)", (mode, budget))
+    import budget as ledger
+
+    ledger.migrate(db)
     db.close()
     say(dict(home=str(home), mode=mode, live_launch_limit=budget))
 
@@ -244,8 +262,24 @@ def retry(db, j, reason):
 
 
 def claim(db, a):
+    if (
+        getattr(a, "live", None) in ("codex", "antigravity")
+        and hasattr(a, "exe")
+        and not budget.blocked(db, a.only)
+    ):
+        try:
+            a.quota = (
+                guard.codex_quota(a.exe)
+                if a.live == "codex"
+                else options.quota(a.exe, a.model)
+            )
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            log(db, a.only, "paused", str(exc)[:180])
+            say(dict(state="paused", reason=str(exc)[:180]))
+            a.paused = True
+            return None
     db.execute("BEGIN IMMEDIATE")
-    mode, limit, used = db.execute("SELECT * FROM policy").fetchone()
+    mode = db.execute("SELECT mode FROM policy").fetchone()[0]
     busy = {
         r[0]
         for r in db.execute(
@@ -266,9 +300,11 @@ def claim(db, a):
             if a.only and j["id"] != a.only:
                 continue
             if target in REAL:
-                if target != a.live or used >= limit or not a.only:
+                if peer and getattr(a, "workspace", None):
                     continue
-                db.execute("UPDATE policy SET used=used+1")
+                if target != a.live or not a.only or budget.blocked(db, j["id"]):
+                    continue
+                budget.reserve(db, j["id"])
             elif a.live:
                 continue
             change(
@@ -285,7 +321,7 @@ def claim(db, a):
     db.commit()
 
 
-def prompt_for(db, home, j, peer):
+def prompt_for(db, home, j, peer, access=None):
     if peer:
         require(
             len(read_verified(home, j).encode()) <= 12000,
@@ -316,10 +352,24 @@ def prompt_for(db, home, j, peer):
             (j["id"],),
         )
     ]
+    if access:
+        instructions = (
+            "Use local tools to inspect files only. Do not modify files."
+            if access == "read-only"
+            else "Perform the requested work in this workspace. Use local tools to edit files and verify results. No network, credentials, destructive actions or changes outside the approved scope. Ask before sensitive actions."
+        )
+        prefix = (
+            instructions
+            + " Report changed files and checks. End with one line AGENTCREW: followed by JSON with kind question or result and string text. Earlier tool activity and explanations need not be JSON. Task: "
+        )
+    else:
+        prefix = (
+            'Do not run tools. Return ONLY one JSON object with "kind" set to "question" '
+            'or "result" and "text" a string containing the question or complete deliverable. '
+            "No markdown fence. Task: "
+        )
     return (
-        'Do not run tools. Return ONLY one JSON object with "kind" set to "question" '
-        'or "result" and "text" a string containing the question or complete deliverable. '
-        "No markdown fence. Task: "
+        prefix
         + j["goal"]
         + "\nChecks [required substring, JSON object]: "
         + j["rule"]
@@ -380,7 +430,9 @@ def check_workbuddy():
         )
 
 
-def command(target, exe, j, peer):
+def command(target, exe, j, peer, a=None):
+    model = getattr(a, "model", None)
+    access = "read-only" if peer else getattr(a, "permission", "read-only")
     if target in MOCK:
         return [
             sys.executable,
@@ -394,10 +446,17 @@ def command(target, exe, j, peer):
         return [
             exe,
             "exec",
+            *(["--model", model] if model else []),
+            "-c",
+            'approval_policy="'
+            + ("on-request" if access == "authorized" else "untrusted")
+            + '"',
+            "-c",
+            "sandbox_workspace_write.network_access=false",
             "--ephemeral",
             "--skip-git-repo-check",
             "--sandbox",
-            "read-only",
+            "read-only" if access == "read-only" else "workspace-write",
             "--json",
             "-",
         ]
@@ -429,12 +488,13 @@ def command(target, exe, j, peer):
             exe,
             "--no-server",
             "--model",
-            "gemini-4-hydrogen-low",
+            model or options.DEFAULT["antigravity"],
+            "--sandbox",
             "--disable-slash-commands",
             "--output-format",
             "json",
             "--print-timeout",
-            "90s",
+            (str(a.timeout) + "s" if a and a.timeout else "0s") if a else "600s",
             "-p",
         ]
     prefix = [exe]
@@ -450,7 +510,7 @@ def command(target, exe, j, peer):
     return [
         *prefix,
         "--model",
-        "hy4flash-free",
+        model or options.DEFAULT["codebuddy"],
         "-p",
         "--tools",
         "",
@@ -462,7 +522,7 @@ def command(target, exe, j, peer):
     ]
 
 
-def parse_result(target, raw, zero_cost=False):
+def parse_result(target, raw, zero_cost=False, flexible=False):
     if target == "codex":
         parts = []
         for line in raw.splitlines():
@@ -516,6 +576,21 @@ def parse_result(target, raw, zero_cost=False):
             raw = raw.split("</think>", 1)[1].strip()
         if raw.startswith("```") and raw.endswith("```"):
             raw = raw.split("\n", 1)[-1][:-3].strip()
+    if flexible:
+        marker = re.search(r"(?m)^AGENTCREW:\s*", raw)
+        if marker:
+            raw = raw[marker.end() :].strip()
+        else:
+            try:
+                candidate = json.loads(raw)
+            except ValueError:
+                candidate = None
+            if not isinstance(candidate, dict) or "kind" not in candidate:
+                require(
+                    raw.strip() and len(raw.encode()) <= CAP,
+                    "Empty or oversized result",
+                )
+                return "result", raw.strip()
     data = json.loads(raw)
     if (
         target == "dsh"
@@ -543,7 +618,7 @@ def parse_result(target, raw, zero_cost=False):
         and len(data["text"].encode()) <= CAP,
         "Bad envelope",
     )
-    return data["kind"], data["text"]
+    return data.get("kind"), data["text"]
 
 
 def execute(db, home, j, target, peer, a):
@@ -552,40 +627,27 @@ def execute(db, home, j, target, peer, a):
     folder = home / "runs" / key / str(turn)
     require(folder.resolve().is_relative_to(home), "Invalid run folder")
     folder.mkdir(parents=True, exist_ok=False)
-    prompt = prompt_for(db, home, j, peer)
-    cmd = command(target, a.exe, j, peer)
-    if target == "antigravity":
-        require(
-            os.getenv("AGENTCREW_AGY_STARTER") == "1"
-            and not any(
-                os.getenv(v)
-                for v in (
-                    "GEMINI_API_KEY",
-                    "GOOGLE_API_KEY",
-                    "GOOGLE_GENAI_USE_VERTEXAI",
+    project = getattr(a, "workspace", None)
+    flexible = bool(project and not peer and target == "codex")
+    prompt = prompt_for(db, home, j, peer, a.permission if flexible else None)
+    cmd = command(target, a.exe, j, peer, a)
+    if target in REAL:
+        log(
+            db,
+            key,
+            "settings",
+            dump(
+                dict(
+                    model=a.model or "CLI default",
+                    permission=a.permission,
+                    timeout=a.timeout,
+                    idle=a.idle_timeout,
                 )
             ),
-            "Verify Starter quota and no paid fallback",
         )
-        info = subprocess.run(
-            [a.exe, "usage", "--json"],
-            capture_output=True,
-            timeout=25,
-            check=True,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-        )
-        groups = json.loads(info.stdout)["command"]["data"]["groups"]
-        balance = next(
-            (
-                b["remaining_fraction"]
-                for g in groups
-                for b in g["buckets"]
-                if b["id"] == "gemini-weekly"
-            ),
-            0,
-        )
-        require(balance >= 0.25, "Insufficient Gemini included quota")
-        log(db, key, "quota", f"Gemini 周额度剩余 {balance:.1%}")
+    if target in ("antigravity", "codex"):
+        log(db, key, "quota", a.quota)
+    if target == "antigravity":
         cmd.append(prompt)
     if target == "dsh":
         if "--patch" in cmd:
@@ -611,12 +673,15 @@ def execute(db, home, j, target, peer, a):
     raw = bytearray()
     overflow = threading.Event()
 
+    activity = [time.monotonic()]
+
     def drain(pipe):
         while chunk := pipe.read1(4096):
             if len(raw) + len(chunk) > 1024 * 1024:
                 overflow.set()
                 return
             raw.extend(chunk)
+            activity[0] = time.monotonic()
 
     start = time.monotonic()
     with (folder / "input.txt").open("x+b") as src:
@@ -624,8 +689,15 @@ def execute(db, home, j, target, peer, a):
         src.seek(0)
         with subprocess.Popen(
             cmd,
-            cwd=folder,
+            cwd=project or folder,
+            env={
+                k: v
+                for k, v in os.environ.items()
+                if not re.search(r"(?i)(API_KEY|SECRET|PASSWORD|TOKEN|CREDENTIALS)$", k)
+                or (target == "dsh" and k == "WORK_API_KEY")
+            },
             stdin=subprocess.DEVNULL if target == "antigravity" else src,
+            start_new_session=os.name != "nt",
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
@@ -643,8 +715,11 @@ def execute(db, home, j, target, peer, a):
                     current = job(db, key)
                     if current["state"] != "running" or current["turn"] != turn:
                         raise ValueError("Stop requested")
-                    if time.monotonic() - start > a.timeout:
-                        raise TimeoutError()
+                    now = time.monotonic()
+                    if a.timeout and now - start > a.timeout:
+                        raise TimeoutError("Total timeout")
+                    if a.idle_timeout and now - activity[0] > a.idle_timeout:
+                        raise TimeoutError("Idle timeout")
                     require(not overflow.is_set(), "Output limit")
                     time.sleep(0.1)
                 th.join(2)
@@ -655,14 +730,31 @@ def execute(db, home, j, target, peer, a):
                 require(p.returncode == 0, "CLI exit " + str(p.returncode))
             finally:
                 if p.poll() is None:
-                    p.kill()
+                    if os.name == "nt":
+                        killer = (
+                            Path(os.environ["SystemRoot"]) / "System32" / "taskkill.exe"
+                        )
+                        subprocess.run(
+                            [str(killer), "/PID", str(p.pid), "/T", "/F"],
+                            capture_output=True,
+                            creationflags=subprocess.CREATE_NO_WINDOW,
+                        )
+                    else:
+                        import signal
+
+                        try:
+                            os.killpg(p.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                    if p.poll() is None:
+                        p.kill()
                     p.wait()
     if target == "codebuddy":
         require(
             raw.strip(), "Empty CodeBuddy output. Check CLI connectivity and login."
         )
     kind, body = parse_result(
-        target, raw.decode("utf-8-sig"), getattr(a, "zero_cost", False)
+        target, raw.decode("utf-8-sig"), getattr(a, "zero_cost", False), flexible
     )
     if target == "codebuddy" and getattr(a, "zero_cost", False):
         log(db, key, "cost", "本轮 CLI 费用回执 USD 0")
@@ -708,8 +800,8 @@ def worker(home, a):
             say(dict(id=key, state="running", agent=target))
             try:
                 s, msg, attrs = execute(db, home, j, target, peer, a)
-            except TimeoutError:
-                s, msg, attrs = "timeout", "Time limit reached", {}
+            except TimeoutError as exc:
+                s, msg, attrs = "timeout", str(exc), {}
             except Exception as e:
                 s, msg, attrs = "failed", type(e).__name__ + ": " + str(e)[:250], {}
             db.execute("BEGIN IMMEDIATE")
@@ -731,7 +823,7 @@ def worker(home, a):
 
 def status(db):
     return dict(
-        policy=dict(db.execute("SELECT * FROM policy").fetchone()),
+        policy=budget.snapshot(db),
         jobs=[
             dict(r)
             for r in db.execute(
@@ -743,9 +835,19 @@ def status(db):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--version", action="version", version="AgentCrew 0.4.0")
     parser.add_argument("--home", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("discover")
+    p = sub.add_parser("models")
+    p.add_argument("agent", choices=REAL)
+    p = sub.add_parser("config")
+    p.add_argument("agent", choices=REAL)
+    options.flags(p, True)
+    p = sub.add_parser("budget")
+    for k in ("total", "daily", "per-task", "cap"):
+        p.add_argument("--" + k, type=int)
+    p.add_argument("--task")
     p = sub.add_parser("init")
     p.add_argument("--mode", choices=MODES, default="eco")
     p.add_argument("--budget", type=int, default=0)
@@ -763,10 +865,11 @@ def main():
     p.add_argument("id")
     p.add_argument("--policy", type=Path, required=True)
     p.add_argument("--limit", type=int, default=3)
-    p.add_argument("--live", choices=["codebuddy", "antigravity", "dsh"])
+    p.add_argument("--live", choices=REAL)
+    options.flags(p)
     p.add_argument("--exe")
     p = sub.add_parser("run")
-    p.add_argument("--timeout", type=int, default=90)
+    options.flags(p)
     p.add_argument("--only")
     p.add_argument("--live", choices=REAL)
     p.add_argument("--exe")
@@ -788,6 +891,16 @@ def main():
         if name == "recover":
             p.add_argument("--checked", action="store_true")
     a = parser.parse_args()
+    if a.command == "models":
+        say(
+            dict(
+                agent=a.agent,
+                models=options.models(a.agent, discover()[a.agent]["path"]),
+                default=options.DEFAULT.get(a.agent),
+                verified=False,
+            )
+        )
+        return
     if a.command == "discover":
         say(discover())
         return
@@ -798,12 +911,26 @@ def main():
     require((home / "crew.sqlite").is_file(), "Run init first")
     db = connect(home)
     try:
+        budget.migrate(db)
+        if a.command == "budget":
+            if a.task is not None:
+                job(db, a.task)
+            budget.configure(db, a.total, a.daily, a.per_task, a.task, a.cap)
+            return say(budget.snapshot(db, a.task))
+        if a.command == "config":
+            with budget.atomic(db):
+                result = options.prefs(db, a.agent, a)
+            return say(result)
         if a.command == "auto":
             return supervisor.supervise(sys.modules[__name__], db, home, a)
         if a.command == "run":
-            require(1 <= a.timeout <= 1800, "Invalid timeout")
-            if a.only:
-                job(db, a.only)
+            j = job(db, a.only) if a.only else {}
+            peer = j.get("state") == "peer-queued"
+            if a.live:
+                require(
+                    a.only and a.exe and (j["peer"] if peer else j["agent"]) == a.live,
+                    "Choose matching task, adapter and executable",
+                )
             if a.live:
                 require(
                     a.only and a.exe and Path(a.exe).is_absolute(),
@@ -819,6 +946,9 @@ def main():
                     "Unsupported executable path",
                 )
                 a.exe = str(Path(a.exe).resolve())
+            if a.live and budget.blocked(db, a.only):
+                raise ValueError(budget.blocked(db, a.only))
+            options.prepare(db, home, a, j or {"goal": ""}, a.live or "mock", peer)
             mode = db.execute("SELECT mode FROM policy").fetchone()[0]
             claimed_any = a.claimed = threading.Event()
             with concurrent.futures.ThreadPoolExecutor(
@@ -831,7 +961,12 @@ def main():
                 for f in futures:
                     f.result()
             report = status(db)
+            if getattr(a, "paused", False):
+                return
             if a.live and not claimed_any.is_set():
+                reason = budget.blocked(db, a.only)
+                if reason:
+                    raise ValueError(reason)
                 raise ValueError(
                     "Not started: check budget, state, agent, dependencies and active slots"
                 )
@@ -864,7 +999,13 @@ if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     try:
         main()
-    except (ValueError, OSError, sqlite3.Error) as exc:
+    except (
+        ValueError,
+        OSError,
+        sqlite3.Error,
+        subprocess.SubprocessError,
+        TimeoutError,
+    ) as exc:
         say({"error": str(exc)})
         sys.exit(2)
     except KeyboardInterrupt:

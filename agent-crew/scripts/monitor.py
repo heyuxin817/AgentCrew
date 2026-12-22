@@ -24,7 +24,7 @@ def snapshot(home):
     try:
         db.row_factory = sqlite3.Row
         db.execute("BEGIN")
-        policy = dict(db.execute("select * from policy").fetchone())
+        policy = crew.budget.snapshot(db)
         jobs = []
         for row in db.execute("select * from jobs order by rowid desc limit 100"):
             j = dict(row)

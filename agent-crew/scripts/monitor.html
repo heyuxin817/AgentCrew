@@ -9,14 +9,14 @@
 <div id="access" hidden><p>检查命令行、桌面快捷方式和 Windows 开始菜单。历史验收记录来自当前列表，登录状态未验证。</p><div class="tools" id="tools"></div></div>
 </main><script>
 const live=/*live*/0,fixed=/*snapshot*/null,$=s=>document.querySelector(s), esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const names={quota:'额度与入口',context:'任务交接',paused:"主管已暂停",cost:"费用回执",queued:'排队中',running:'执行中',waiting:'待答复',review:'待验收',accepted:'已验收',failed:'失败',timeout:'超时',interrupted:'已中断',cancelled:'已取消',message:'消息','peer-queued':'等待互审'};
+const names={settings:'执行配置',quota:'额度与入口',context:'任务交接',paused:"主管已暂停",cost:"费用回执",queued:'排队中',running:'执行中',waiting:'待答复',review:'待验收',accepted:'已验收',failed:'失败',timeout:'超时',interrupted:'已中断',cancelled:'已取消',message:'消息','peer-queued':'等待互审'};
 const label=s=>names[s]||s,tag=s=>'<em class="'+(Object.hasOwn(names,s)?s:'')+'">'+esc(label(s))+'</em>';
 let data,selected;
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>{$('.on').classList.remove('on');b.classList.add('on');$('h1').textContent=b.textContent;$('#tasks').hidden=!!i;$('#access').hidden=!i});
 function render(){
  if(!data)return;
  const {jobs,tools,policy:p}=data,count=states=>jobs.filter(j=>states.includes(j.state)).length;
- $('#meta').textContent='本机只读 · 最近 100 项 · 真实启动次数 '+p.used+' / '+p.allowed;
+ $('#meta').textContent='本机只读 · 最近 100 项 · 真实启动次数 '+p.used+' / '+(p.allowed<0?'不限':p.allowed)+' · 今日 '+(p.today??0)+' / '+(p.daily>=0?p.daily:'不限')+' · 单任务默认 '+(p.per_task>=0?p.per_task:'不限');
  $('#stats').innerHTML=[['任务',jobs.length],['执行中',count(['running'])],['待答复 / 待验收',count(['waiting','review'])],['已验收',count(['accepted'])]].map(([s,n])=>'<div class="stat">'+s+'<b>'+n+'</b></div>').join('');
  const rows=jobs.filter(j=>[j.id,j.agent,j.goal,label(j.state)].join(' ').toLowerCase().includes($('#search').value.toLowerCase()));
  const j=rows.find(x=>x.id===selected)||rows[0];selected=j?.id;

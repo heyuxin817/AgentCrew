@@ -69,14 +69,12 @@ def supervise(c, db, home, a):
                 ),
                 "Invalid text check",
             )
-    require(1 <= a.limit <= 6, "Use 1..6 launches")
+    require(1 <= a.limit, "Use a positive launch limit")
     first = c.job(db, a.id)
     require(not first["peer"], "Separate peer review requires manual mode")
     if first["agent"] in c.REAL:
         require(
-            a.live == first["agent"]
-            and a.live in ("codebuddy", "dsh", "antigravity")
-            and a.exe,
+            a.live == first["agent"] and a.live in c.REAL and a.exe,
             "Explicit matching live CLI required",
         )
         detected = c.discover()[a.live]["path"]
@@ -91,7 +89,7 @@ def supervise(c, db, home, a):
     else:
         require(not a.live, "Mock only")
     a.only = a.id
-    a.timeout = 135
+    c.options.prepare(db, home, a, first, a.live or "mock")
     a.zero_cost = True
     launches = 0
 
@@ -140,7 +138,7 @@ def supervise(c, db, home, a):
         elif state != "queued":
             return pause("停止于 " + state + "，不自动重试")
         mode, allowed, used = db.execute("SELECT * FROM policy").fetchone()
-        if launches >= a.limit or (a.live and used >= allowed):
+        if launches >= a.limit or (a.live and c.budget.blocked(db, a.id)):
             return pause("启动次数已达上限")
         if state == "waiting":
             ref = db.execute(

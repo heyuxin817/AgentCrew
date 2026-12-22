@@ -16,7 +16,7 @@ Invoke-AgentCrewLocal show first
 
 | 命令 | 行为 |
 |---|---|
-| init --mode eco --budget 0 | 新建独立账本，已存在则拒绝覆盖。eco / standard / deep 的并行上限分别为 1 / 2 / 4，每任务返工上限 1 / 2 / 3，账本真实启动预算最高 3 / 6 / 10，默认全部为零 |
+| init --mode eco --budget 0 | 新建独立账本，已存在则拒绝覆盖。eco / standard / deep 的并行上限分别为 1 / 2 / 4，每任务返工上限 1 / 2 / 3，真实启动预算独立设置，默认为零 |
 | add ID "目标" --pool mock mock-peer | 在指定候选中按未结束任务数选负载最小者；不会自动验证登录。可改成 --agent 指定。--peer 是独立审查人。--after 依赖必须已经登记且通过后才会运行 |
 | run --timeout 90 | 只处理模拟队列。每个工具一个执行槽。可用 --only ID 限制。失败状态写到账本，进程返回零也要检查任务状态 |
 | status / show ID / watch | 快照、单项详细记录、从头回放并跟踪事件。Ctrl+C 退出观察。stdout_bytes 只表示收到了数据 |
@@ -28,50 +28,49 @@ Invoke-AgentCrewLocal show first
 | cancel ID | 撤销排队项或请求结束直接子进程，核实最终状态。工具另起的进程可能仍需人工确认 |
 | recover ID --checked | 仅在已核实原执行进程退出及副作用后，将卡住的运行标为中断，不自动重试 |
 
-## 真实接入限制
+## 0.4.0 账本与额度
 
-提供实验性 codex、codebuddy 和 dsh 文本适配器。本人在可信本机核对 discover 显示的绝对路径与厂商登录状态后，在单独新账本 init 时显式给出正预算。使用 add ID "目标" --agent codex 、codebuddy 或 dsh。每次授权后运行：
+命令示例沿用上面的 Invoke-AgentCrewLocal。在真实账本执行前先备份 crew.sqlite 并停止旧版调度。旧账本首次通过新版 CLI 打开会增加表，保留原总额和已用次数，按旧的 running 事件恢复日计数和任务计数。禁止新旧版同时操作同一账本。
 
-~~~text
-python -I scripts/agentcrew.py --home STATE run --only ID --live TOOL --exe ABSOLUTE_CLI_PATH
-~~~
+- budget 查看本账本。budget --total 100 --daily 20 --per-task 4 设置累计、每日和单任务上限。budget --task first --cap 2 单独覆盖这项任务的默认值。budget --task first 查询。
+- 每一层的 0 表示暂停，-1 只解除该层限制。默认累计 0，其他层不限。若只想按日限制，可显式设置 budget --total -1 --daily 20 --per-task 4。重配不清零。每日按本机日历日期计算，跨账本不共享。
+- 一次真实启动预留一次，问答续跑、返工、复核分别计数。启动后失败不退还，模拟不扣。启动次数不等于费用或 Token。看板只读，命令行或宿主 Skill 负责修改。
+- auto ID --policy references/example.json --limit 3 限本次启动次数，允许其他正整数，不影响其他保护。每次自动验收依赖 JSON 字段检查，未知问题会暂停。保留每任务独立返工与重复问题保护。真实自动任务必须有覆盖整个批次的授权和计费保障。需人工逐次查额度时使用 run。
 
-不同终端可并发不同工具，仍受共享账本限制。不会扫描其他聊天窗口。按次启动并用摘要续接，没有原生会话注入。Codex 请求只读、临时会话；CodeBuddy 请求关闭内置工具。两者都可能使用现有账户、配置和网络，程序不提供系统级隔离。在输入文件和 SQLite 中明文保存任务及消息，不传密码、令牌或隐私资料；不要把第三方账本作为可信项目打开。
-
-结果协议为单个 JSON 对象，kind 取 question 或 result，text 为非空字符串；审查取 pass 或 reject。交付物固定为本地 runs/任务/轮次/result.txt，可选 --contains 和 --json-object。默认只验证非空、格式约束和哈希，语义由主管核验。结果最多 64 KiB，同行审查输入产物最多 12000 字节。只接收文本，不执行 AI 输出命令。超限、空输出或解析失败均保留失败状态。
-
-预算按调度器预留的真实进程启动计数。启动失败也计数，模拟不计。无法测量 CLI 内部调用或宿主会员余量。不要用新账本绕过已约定上限。此版本不能强制阻止厂商自动扣费，需要保证零额外消费时保持离线。
-
-
-### Windows 上的 CodeBuddy
-CodeBuddy 使用 hy4flash-free，模型名无法保证免费。若本机原生入口返回空内容，可将 AGENTCREW_CODEBUDDY 指向可信的 @tencent-ai/codebuddy-code 包中 bin/codebuddy 的绝对路径，AGENTCREW_NODE 指向可信 node.exe 的绝对路径。核对两者后再运行 discover。--exe 仍需指定前者。仅复用 CLI 自身的登录状态。未连接 WorkBuddy 桌面聊天。只解析最终结果，空响应、末尾缺失结果或失败回执均不能作为完成证据。
-
-
-## 自动主管与离线验收
-
-在 Skill 目录执行下面的例子。STATE 换成新的私有目录。
+## 探测与选模
 
 ~~~powershell
-python -I scripts/agentcrew.py --home STATE init
-python -I scripts/agentcrew.py --home STATE add sample "[ask]" --json-object
-python -I scripts/agentcrew.py --home STATE auto sample --policy references/example.json --limit 3
-python -I scripts/monitor.py --home STATE --preview STATE/summary.html
+Invoke-AgentCrewLocal discover
+Invoke-AgentCrewLocal models codex
+Invoke-AgentCrewLocal models antigravity
+Invoke-AgentCrewLocal config antigravity --model gemini-4-hydrogen-medium --easy-model gemini-4-hydrogen-low --hard-model gemini-4-neon-medium --timeout 1800 --idle-timeout 0
+Invoke-AgentCrewLocal config antigravity
 ~~~
 
-示例用模拟执行者完成提问、自动答复、错误交付、打回和验收。主管在派发前根据任务编写独立规则文件，不读取执行者提供的策略。answers 使用完整问题匹配，也可约定执行者仅发送固定问题编号。checks 按 JSON 路径检查。equals 校验值和类型，max_chars 限制非空文本长度，contains 要求全部指定词出现。每个字段只选一种规则。
+config TOOL --reset 清除此工具设置。run 和 auto 可临时传 --model ID 或 --difficulty auto/easy/normal/hard。单次指定优先，其次是该档配置、工具默认、内置预设。auto 通过目标长度、批量、多 SKU、跨文件等关键字做本地分档。反重力内置简单 Hydrogen Low、普通 Hydrogen Medium、复杂 Neon Medium。仅在 agy models 当前列出的 Gemini、Claude 范围派工；发现列表不表示已授权。找不到 agy 时可将环境变量 AGENTCREW_AGY 指向可信的 agy.exe 绝对路径。
 
-~~~json
-{"answers":{"AUDIENCE":"面向新用户，语言简短"},"checks":{"waiting.title":{"equals":"待答复"},"waiting.hint":{"max_chars":24,"contains":["主管","答复"]}}}
+Codex 读取本机模型缓存，也可手填模型 ID，未指定沿用 CLI 默认。CodeBuddy 的 --help 用于列举候选，但免费保护只允许原 hy4flash-free 通道且核对零费用回执，不代表预先保证免费。DSH 仍读官方 profile，不能覆盖模型。已配置私人 WorkBuddy 的用户保留原机器本地 .agentcrew-dsh 即可，不把私人配置装进公开包。没有接入独立 Gemini CLI 的派工。
+
+## 超时与进度
+
+默认 --timeout 600 --idle-timeout 0，单位秒，取值 0 到 86400。前者为总时长，后者按 stdout 新字节刷新，先到先停。--timeout 0 --idle-timeout 300 表示只在连续 300 秒没有输出时停止。两者不可同时关闭。仅最终返回结果的 CLI 应保留充足的总时长并关闭空闲超时。反重力内部计时跟随总时长。取消或超时后请核实外部 CLI 是否仍有后台作业，不能保证提供商立即停止计费。
+
+## 真实执行与安全边界
+
+真实任务使用 add ID "目标" --agent TOOL。run --only ID --live TOOL --exe ABSOLUTE_CLI_PATH 每次最多一次。仅 CodeBuddy 和 DSH 必须传 --confirm-included，表示操作者已单独确认剩余套餐额度和付费回退关闭。程序不会为你关闭服务商计费。无法确认就不要启动。检测到常见付费 API 环境变量会暂停。反重力额外在每次启动前检查相应模型组的周额度和五小时额度（最低 25% 和 10%），查询失败停止。其他 CLI 没有统一余额接口。不要将凭证放在任务中。
+
+Codex 工作区示例，先确认工作目录可托管、已备份且与账本互不包含。以下命令仅用于已确认用量与授权的场景。
+
+~~~powershell
+Invoke-AgentCrewLocal add fix "修复导出并运行现有测试" --agent codex
+Invoke-AgentCrewLocal run --only fix --live codex --exe $CodexExe --workspace $ProjectDir --permission workspace --authorize fix --timeout 1800 --confirm-included
+Invoke-AgentCrewLocal show fix
 ~~~
 
-检查只覆盖所列字段，不判断其他内容。开放式、主观或高风险任务保留人工验收。遇到未知问题、重复问题、异常退出或预算不足时查看 show 的事件，paused 是主管事件，原任务状态保留。处理后可再次 auto，不会重置账本。自动主管只处理一个任务，不支持自动同行复核。
+- read-only 默认。无 workspace 时沿用隔离任务目录与严格结构化结果。指定 Codex 工作目录时允许读项目，不能改文件。
+- workspace 使用 Codex workspace-write 与 untrusted 审批策略。authorized 仍限工作区，使用 on-request。两者只用于手动 run，都需显式目录及同名任务授权，不允许自动批量写入。敏感操作在非交互 CLI 中可能直接被拒绝，返回主管核实，不自动放行。AgentCrew 本身不是系统沙箱，只使用可信 CLI 和可信项目。
+- Codex 指定工作目录后正常执行工具与文件操作。最后单独一行 AGENTCREW: {"kind":"result","text":"改动及测试摘要"}；提问用 question。也能接收普通最终文本。严格模式仍使用 JSON，复核只认 pass 或 reject。result.txt 的哈希不覆盖项目文件，主管须独立检查变更。
+- monitor.py 和 dashboard.py 仍为本地只读看板，先用 dashboard.py --home PATH --no-open 检查返回地址；--stop 关闭。日志明文保存在本机，避免敏感任务。
 
-明确授权的 CodeBuddy 批次需要 auto 额外参数 --live codebuddy --exe ABSOLUTE_CLI_PATH。--limit 是本次运行最多启动次数，账本总预算仍生效。每轮要求 CLI 费用回执为零，异常时停下。回执在调用后才返回，不能防止首笔扣费。若需逐次检查外部余额或禁止额外付费又没有可靠保障，请用离线模式。
+Codex 与反重力逐次自动检查，不需 --confirm-included。Codex 五小时剩余 ≤10% 或周剩余 ≤15% 暂停。反重力五小时 ≤10% 或周剩余 <25% 暂停。查询失败停止，恢复后重新派工。检查不能限制单次消耗或关闭平台超额计费。
 
-## 探测与看板
-
-discover 只读检查 PATH、Windows 开始菜单、桌面快捷方式和部分安装目录。仅桌面表示没有找到可派工的命令行。首次探测可能需几秒，常驻看板缓存桌面探测约两分钟。登录和商业授权需单独确认。
-
-DSH 默认使用官方 headless 通道，启动前核对 deepseek-official，未确认则停止。使用者需有自己的官方配置和费用授权。若需 WorkBuddy，在 agent-crew 文件夹的上级目录创建 .agentcrew-dsh 并写入 workbuddy，仅对该位置有效。两条通道不自动互相回退，均不承诺免费。
-
-运行 python -I scripts/monitor.py --home STATE --watch-file STATE/live.html 后，手动用浏览器打开该文件。Ctrl+C 停止写入。仅供本机查看，页面包含明文任务、事件、成果和路径，请勿公开。一次性快照用 --preview 并选择新文件名。省略文件参数可使用随机本地端口。

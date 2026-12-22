@@ -301,7 +301,8 @@ class Offline(unittest.TestCase):
             crew.command("antigravity", "agentapi.bat", {}, False)
         cmd = crew.command("antigravity", "agy.exe", {}, False)
         self.assertIn("--disable-slash-commands", cmd)
-        self.assertIn("gemini-4-hydrogen-low", cmd)
+        self.assertIn("gemini-4-hydrogen-medium", cmd)
+        self.assertIn("600s",cmd)
 
     def test_dsh_overlay(self):
         from unittest.mock import patch
