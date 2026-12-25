@@ -94,7 +94,11 @@ def main():
                     stdout=subprocess.DEVNULL,
                     stderr=err,
                     start_new_session=os.name != "nt",
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    creationflags=(
+                        getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                        | getattr(subprocess, "DETACHED_PROCESS", 0)
+                        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+                    ),
                 )
             for _ in range(250):
                 if state.exists():
