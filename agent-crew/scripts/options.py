@@ -6,7 +6,11 @@ import re
 import subprocess
 from pathlib import Path
 
-DEFAULT = {"antigravity": "gemini-4-hydrogen-medium", "codebuddy": "hy4flash-free"}
+DEFAULT = {
+    "antigravity": "gemini-4-hydrogen-medium",
+    "codebuddy": "hy4flash-free",
+    "workbuddy": "hy4flash-free",
+}
 FIELDS = ("model", "easy_model", "hard_model", "timeout", "idle_timeout")
 
 
@@ -30,6 +34,9 @@ def flags(p, settings=False):
             default="read-only",
         )
         p.add_argument("--authorize", metavar="TASK_ID")
+        p.add_argument("--no-memory", action="store_true")
+        p.add_argument("--global-memory", action="store_true")
+        p.add_argument("--session")
 
 
 def check(agent, d):
@@ -38,12 +45,12 @@ def check(agent, d):
             if type(v) is not int or not 0 <= v <= 86400:
                 raise ValueError("Timeout must be 0..86400")
         elif (
-            agent == "dsh"
+            agent in ("dsh", "doubao", "muse")
             or not isinstance(v, str)
             or not re.fullmatch("[A-Za-z0-9][A-Za-z0-9._:/-]{0,126}", v)
         ):
             raise ValueError(
-                "Invalid or unsupported model; DSH uses its provider profile"
+                "Invalid or unsupported model; DSH/CDP targets use their active profile"
             )
     if d.get("timeout") == 0 and not d.get("idle_timeout"):
         raise ValueError("Set an idle timeout for rolling mode")
@@ -85,7 +92,7 @@ def models(agent, exe):
                 )
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 continue
-    elif agent in ("antigravity", "codebuddy") and exe:
+    elif agent in ("antigravity", "codebuddy", "workbuddy") and exe:
         if agent == "antigravity" and Path(exe).name.lower() not in ("agy", "agy.exe"):
             return []
         result = subprocess.run(
@@ -110,6 +117,9 @@ def prepare(db, home, a, j, target, peer=False):
     a.idle_timeout = (
         a.idle_timeout if a.idle_timeout is not None else cfg.get("idle_timeout", 0)
     )
+    sess = getattr(a, "session", None)
+    if sess is not None and not re.fullmatch(r"[A-Za-z0-9_.:@-]{1,48}", sess):
+        raise ValueError("Invalid session key")
     difficulty = a.difficulty
     if difficulty == "auto":
         difficulty = (
@@ -144,11 +154,11 @@ def prepare(db, home, a, j, target, peer=False):
     )
     if a.live and a.exe and any(ch in str(a.exe) for ch in '&|<>^%!"\r\n'):
         raise ValueError("Invalid executable")
-    if a.live and a.live not in ('codex','antigravity') and not a.confirm_included:
+    if a.live and a.live not in ("codex", "antigravity") and not a.confirm_included:
         raise ValueError(
             "Paused: confirm included quota and disabled paid fallback first"
         )
-    if a.live and any(
+    if a.live and a.live not in ("doubao", "muse") and any(
         os.getenv(k)
         for k in (
             "OPENAI_API_KEY",
@@ -191,7 +201,7 @@ def prepare(db, home, a, j, target, peer=False):
             raise ValueError("Write access requires manual --authorize TASK_ID")
         a.workspace = path
 
-    if target == "codebuddy" and a.model != "hy4flash-free":
+    if target in ("codebuddy", "workbuddy") and a.model != "hy4flash-free":
         raise ValueError("No verified free route for this CodeBuddy model")
     a.zero_cost = True
 
@@ -216,4 +226,3 @@ def quota(exe, model):
     except (TypeError, KeyError, ValueError) as exc:
         raise ValueError("Paused: insufficient or unknown included quota") from exc
     return f"{group} weekly / 5h: {week:.0%} / {window:.0%}"
-

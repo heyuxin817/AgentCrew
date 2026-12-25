@@ -24,7 +24,7 @@ def main():
     run(
         "add",
         "sample",
-        "[ask] [bad] Count unique IDs: A,A,B,C",
+        "整理活动报名表（编号 A、A、B、C），去掉重复记录后统计实际人数 [ask] [bad]",
         "--agent",
         "mock",
         "--peer",
@@ -35,11 +35,11 @@ def main():
     q = run("show", "sample")
     if q["state"] != "waiting":
         raise RuntimeError("question missing")
-    run("answer", "sample", q["events"][-1]["seq"], "by ID")
+    run("answer", "sample", q["events"][-1]["seq"], "按唯一编号去重统计（by ID）")
     run("run")
     if run("show", "sample")["state"] != "failed":
         raise RuntimeError("bad output accepted")
-    run("reject", "sample", "Supply a JSON object with total by ID")
+    run("reject", "sample", "上次提交格式不规范，请按要求重新输出去重后的总人数")
     run("run")
     run("review", "sample")
     report = run("run")
@@ -51,7 +51,7 @@ def main():
         or report["policy"]["used"]
     ):
         raise RuntimeError("offline check failed")
-    run("approve", "sample", j["hash"], "Independent unique count matches")
+    run("approve", "sample", j["hash"], "人工复核 A、B、C 共 3 人，人数与去重规则一致")
     final = run("show", "sample")
     print(
         json.dumps(

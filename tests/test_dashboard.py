@@ -24,7 +24,7 @@ class Board(unittest.TestCase):
 
         with (
             patch.object(dashboard.subprocess, "Popen", side_effect=track),
-            tempfile.TemporaryDirectory() as tmp,
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp,
             patch.object(dashboard.webbrowser, "open", return_value=True) as op,
             socket.socket() as sock,
         ):

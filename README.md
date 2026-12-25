@@ -1,39 +1,46 @@
-# AgentCrew 0.4.0
+# AgentCrew 0.5.0
 
-首次调用 $agent-crew 时自动启动并请求打开本地看板。也可运行 python -I agent-crew/scripts/dashboard.py。优先使用 127.0.0.1:17890，端口冲突时自动改选，回环不可用时返回文件地址。以实际输出为准。详见 [版本说明](RELEASE.md)。
+首次调用 `$agent-crew` 时自动启动并请求打开本地协作看板，也可运行 `python -I agent-crew/scripts/dashboard.py`。优先使用 `127.0.0.1:17890`（端口冲突自动顺延，防火墙拦截回环连接时自动回退无闪烁文件同步只读模式）。详见 [发布说明与验证边界](RELEASE.md)。
 
-本地多 Agent 协作 Skill。主管在当前聊天里理解任务，Python 脚本管理队列、提问、交接、文件检查和预算。无需服务器。Windows 已完成离线测试，真实模型适配器为实验性功能。
+本地优先的多 Agent 协作底座（MIT 开源）。任意接入的 AI 都可担任主管，在当前对话理解需求与拆解分工；Python 标准库脚本负责 SQLite 队列、**0 Token 本地记忆沉淀**、**跨对话交接**、**换工具接力**、审查返工与多维预算保护。无需服务器，无第三方 Python 依赖。
 
 ## 两分钟体验
 
-需要 Python 3.10 或更高版本，无第三方运行依赖。在解压后的项目根目录打开 PowerShell，选择尚不存在的目录存放演示数据。
+需要 Python 3.10 或更高版本。在项目根目录打开 PowerShell，选择尚不存在的目录存放演示数据：
 
 ~~~powershell
 python -I agent-crew/scripts/agentcrew.py discover
 python -I agent-crew/scripts/demo.py ./demo-state
 python -I agent-crew/scripts/agentcrew.py --home ./demo-state show sample
+python -I agent-crew/scripts/agentcrew.py --home ./demo-state memory list
 ~~~
 
-演示为固定模拟样例。四条编号含一次重复，应得到三条唯一记录。脚本让模拟执行者提问、故意交错、返工、复核，并独立计算正确答案。预期最后为 accepted、live_launches 为 0。再次演示请换新目录。使用过程中可在另一终端将 show sample 换成 watch 回放和跟踪。
+演示为固定离线模拟样例：模拟执行者主动提问、故意交错、被审查打回返工、最终复核通过并自动沉淀成果与避坑记忆，预期 `state` 为 `accepted`、`live_launches` 为 `0`。
 
-## 安装和使用
+## 安装与使用
 
-把 agent-crew 整个目录放入宿主支持的技能目录，重新加载技能；也可在支持读取本地文件和执行脚本的宿主里直接指定 agent-crew/SKILL.md。完整开源工程带 tests，纯 Skill 包只需其中的 agent-crew 目录。
+将 `agent-crew` 整个目录放入宿主支持的技能目录并重新加载，或在支持读取本地文件与运行脚本的宿主中直接指定 `agent-crew/SKILL.md`。完整开源工程含 `tests`，纯 Skill 分发包仅需 `agent-crew` 目录。
 
-试用指令「使用 $agent-crew，仅做本机入口探测和离线演示，报告模拟返工过程，不启动真实模型。」
+试用指令：「使用 `$agent-crew` 打开任务看板，检查本机可用工具并运行一次离线演示，不启动真实模型。」
 
 [命令手册](agent-crew/references/commands.md) · [English](README.en.md)
 
-## 这版解决了什么
+## 0.5.0 核心升级
 
-- Codex 手动派工可指定可信工作目录，通过同名任务授权后在项目内写文件。普通文本也可作为最终回执，工具过程不再要求只返回 JSON。原审查通道保持只读。
-- 反重力根据本机清单选择模型，按目标长度和关键词区分难度。支持覆盖模型、总超时和空闲超时。用 AGENTCREW_AGY 指定可信 agy.exe。
-- 真实启动次数与并发、返工分离。支持账本总额、每天、每任务、单独任务覆盖，保留历史和并发锁。默认真实预算仍为零。
-- 不需要重装旧版。建议用独立状态目录测试。详细参数和权限矩阵见命令手册，控制台仍只读。仅在本地验证过，不代表任意工具、模型已通过真实派工。
+- **精简三视图本地看板（`额度看板` · `任务动态` · `团队记忆`）**：首屏直读实时额度与回血倒计时，无刷新增量同步，支持深浅色切换；HTTP 模式下可安全回复提问、批准/打回验收、记录规矩/交接、弹出独立 CDP 登录窗，严禁网页端直接拉起真实模型进程。
+- **0 Token 本地记忆沉淀（`memory`）**：任务验收通过时自动沉淀成果摘要，经历打回返工的任务自动提炼 `pitfall` 避坑教训；支持手动置顶规范、关键词检索、归档清理、`--global` 跨项目记忆库与一键导出 `MEMORY.md`，派工时限量（`≤1200` 字）自动注入提示词。
+- **跨对话交接与会话续接（`chat` + `--session`）**：内置 `#handoff` / `#general` 本地消息总线与 `@工具` 定向留言，换窗口或换主管 AI 不断档；`--session` 支持跨轮次、跨工具携带阶段摘要。
+- **豆包与 Muse 通用后台 CDP 接入**：纯 Python 标准库基于 Chromium `--remote-debugging-pipe` 匿名管道 + 默认浏览器 `--headless=new` 后台静默收发，零 TCP 端口、零“允许调试”弹窗、不复制原软件凭据（首次在独立小窗登录一次，状态保存在 `~/.agentcrew/cdp/<target>` 跨项目通用，掉线自动撤销就绪标记）。
+- **WorkBuddy 共用通道与换工具接力（`reassign`）**：自动识别 WorkBuddy 与 CodeBuddy 共用 CLI；当某工具额度耗尽、超时或报错时，一条 `reassign` 命令即可携带上下文无缝转派给其他工具继续执行。
 
-## 安全与费用
+## 工具支持与验证现状
 
-脚本不能替你关闭提供商的付费回退。真实派工先确认账号保障、预算和数据范围，无法确认时停止。反重力还有模型组周额度和五小时额度检查。所有本地账本与项目分开保存。工作区授权不等于允许敏感操作。不要把密钥发给 Agent。
+- **已适配 CLI**：Antigravity（反重力，自动选模与额度守卫）、Codex（只读/工作区写入授权与额度守卫，用户确认已通）、CodeBuddy / WorkBuddy（共用 CLI 零费用回执校验，无总积分查询接口）、DSH（实验适配，默认官方 profile）。
+- **实验适配 · CDP 后台**：豆包（`doubao`）、Muse（`muse`），使用默认浏览器无头管道与独立登录目录（无头独立登录后的端到端实测待复核）。
+- **桌面/命令探测**：Claude、Gemini、OpenCode、Kimi。
 
-Codex 与反重力逐次自动检查，不需 --confirm-included。Codex 五小时剩余 ≤10% 或周剩余 ≤15% 暂停。反重力五小时 ≤10% 或周剩余 <25% 暂停。查询失败停止，恢复后重新派工。检查不能限制单次消耗或关闭平台超额计费。
+## 安全与费用边界
 
+脚本不能替你关闭服务商侧的超额付费回退。默认真实启动预算为 `0`。Codex（五小时 ≤10% 或周 ≤15% 暂停）与反重力（五小时 ≤10% 或周 <25% 暂停）每次启动前自动查额度，查询失败立即暂停；其余工具须独立确认套餐余额与关闭付费回退。账本与工作区严格分离，请勿向 Agent 发送密钥。
+
+MIT · 详见 [LICENSE](LICENSE)

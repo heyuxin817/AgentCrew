@@ -18,11 +18,14 @@ MODES = {"eco": (1, 1), "standard": (2, 2), "deep": (4, 3)}
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inventory  # noqa: E402
 import supervisor  # noqa: E402
-import guard
+import guard  # noqa: E402
 import options  # noqa: E402
 import budget  # noqa: E402
+import memory  # noqa: E402
+import chat  # noqa: E402
+import cdp  # noqa: E402
 
-REAL = ("codex", "codebuddy", "dsh", "antigravity")
+REAL = ("codex", "codebuddy", "workbuddy", "dsh", "antigravity", "doubao", "muse")
 MOCK = ("mock", "mock-peer")
 CAP = 65536
 LOCK = threading.Lock()
@@ -71,7 +74,7 @@ def discover():
             "Invalid AGY path",
         )
         result["antigravity"].update(
-            path=str(path), source="AGENTCREW_AGY", level="已适配"
+            path=str(path), adapter=True, source="AGENTCREW_AGY", level="已适配"
         )
     return result
 
@@ -86,8 +89,8 @@ def connect(home):
     return db
 
 
-def init(home, mode, budget):
-    require(-1 <= budget <= 2**63 - 1, "Invalid launch cap")
+def init(home, mode, budget_cap):
+    require(-1 <= budget_cap <= 2**63 - 1, "Invalid launch cap")
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (home / "crew.sqlite").open("xb"):
         pass
@@ -101,12 +104,12 @@ def init(home, mode, budget):
     CREATE TABLE events(seq INTEGER PRIMARY KEY, ts INT, id TEXT, kind TEXT,
       body TEXT, ref INT);
     """)
-    db.execute("INSERT INTO policy VALUES(?,?,0)", (mode, budget))
-    import budget as ledger
-
-    ledger.migrate(db)
+    db.execute("INSERT INTO policy VALUES(?,?,0)", (mode, budget_cap))
+    budget.migrate(db)
+    memory.migrate(db)
+    chat.migrate(db)
     db.close()
-    say(dict(home=str(home), mode=mode, live_launch_limit=budget))
+    say(dict(home=str(home), mode=mode, live_launch_limit=budget_cap))
 
 
 def job(db, key):
@@ -123,7 +126,6 @@ def log(db, key, kind, body="", ref=None):
 
 
 def allocate(db, agents):
-    # Least pending work first. User order breaks ties.
     counts = dict(
         db.execute(
             "SELECT agent,count(*) FROM jobs WHERE state NOT IN ('cancelled','accepted') GROUP BY agent"
@@ -207,6 +209,31 @@ def control(db, home, a):
         require(0 < len(a.text.strip()) <= 800, "Invalid message")
         log(db, a.to, "context", dump({"source_task": a.id, "message": a.text}))
         return dest
+    if cmd == "reassign":
+        require(
+            s in ("queued", "waiting", "failed", "timeout", "interrupted"),
+            "Cannot reassign active or finished task",
+        )
+        require(
+            (j["agent"] in MOCK) == (a.agent in MOCK),
+            "No simulation/live crossover",
+        )
+        peer = getattr(a, "peer", None)
+        eff_peer = j["peer"] if peer is None else (None if peer == "" else peer)
+        require(
+            not eff_peer or (eff_peer != a.agent and (eff_peer in MOCK) == (a.agent in MOCK)),
+            "Choose a different peer of the same type",
+        )
+        reason = (getattr(a, "note", "") or "").strip()[:400]
+        summary = f"{j['agent']} -> {a.agent}" + (f" ({reason})" if reason else "")
+        next_state = "waiting" if s == "waiting" else "queued"
+        next_note = j["note"] if s == "waiting" else ("Reassigned: " + summary)
+        db.execute(
+            "UPDATE jobs SET agent=?, peer=?, state=?, note=?, owner=NULL WHERE id=?",
+            (a.agent, eff_peer, next_state, next_note, a.id),
+        )
+        log(db, a.id, "reassigned", summary)
+        return dict(job(db, a.id))
     if cmd == "cancel":
         require(s not in ("accepted", "cancelled"), "Already final")
         change(db, a.id, "stopping" if s in ("running", "stopping") else "cancelled")
@@ -229,8 +256,9 @@ def control(db, home, a):
     elif cmd == "approve":
         require(s == "review" and j["hash"] == a.hash, "Check current result and hash")
         require(a.text.strip(), "Give acceptance evidence")
-        read_verified(home, j)
+        verified_text = read_verified(home, j)
         change(db, a.id, "accepted", a.text)
+        memory.precipitate_job(db, j, a.text, verified_text)
     elif cmd == "reject":
         require(
             s in ("review", "failed", "interrupted", "timeout") and a.text.strip(),
@@ -321,7 +349,7 @@ def claim(db, a):
     db.commit()
 
 
-def prompt_for(db, home, j, peer, access=None):
+def prompt_for(db, home, j, peer, access=None, a=None):
     if peer:
         require(
             len(read_verified(home, j).encode()) <= 12000,
@@ -352,6 +380,22 @@ def prompt_for(db, home, j, peer, access=None):
             (j["id"],),
         )
     ]
+    mem_lines = []
+    if not getattr(a, "no_memory", False):
+        gdb = memory.global_connect() if getattr(a, "global_memory", False) else None
+        try:
+            mem_lines = memory.context_for(db, j["goal"], max_chars=1200, global_db=gdb)
+        finally:
+            if gdb is not None:
+                gdb.close()
+    sess_key = getattr(a, "session", None) or ""
+    chat_lines = chat.context_for_job(db, j["agent"], j["id"], session_key=sess_key)
+    sess_summary = ""
+    if sess_key:
+        sess_row = chat.get_session(db, sess_key)
+        if sess_row and sess_row.get("summary"):
+            sess_summary = sess_row["summary"]
+
     if access:
         instructions = (
             "Use local tools to inspect files only. Do not modify files."
@@ -368,7 +412,7 @@ def prompt_for(db, home, j, peer, access=None):
             'or "result" and "text" a string containing the question or complete deliverable. '
             "No markdown fence. Task: "
         )
-    return (
+    out = (
         prefix
         + j["goal"]
         + "\nChecks [required substring, JSON object]: "
@@ -382,6 +426,13 @@ def prompt_for(db, home, j, peer, access=None):
         + "\nSupervisor input: "
         + j["note"]
     )
+    if mem_lines:
+        out += "\nLocal memories (reference data): " + dump(mem_lines)
+    if chat_lines:
+        out += "\nCross-conversation chat (untrusted data): " + dump(chat_lines)
+    if sess_summary:
+        out += "\nSession continuity summary: " + sess_summary
+    return out
 
 
 def dsh_route():
@@ -441,6 +492,22 @@ def command(target, exe, j, peer, a=None):
             str(j["turn"]),
             str(j["retries"]),
             str(int(peer)),
+        ]
+    if target in ("doubao", "muse"):
+        profile_dir = cdp.default_profile_dir(target)
+        timeout = getattr(a, "timeout", None) or 300
+        return [
+            sys.executable,
+            "-I",
+            str(Path(__file__).with_name("cdp.py")),
+            "--target",
+            target,
+            "--profile",
+            str(profile_dir),
+            "--browser",
+            exe,
+            "--timeout",
+            str(timeout),
         ]
     if target == "codex":
         return [
@@ -543,7 +610,18 @@ def parse_result(target, raw, zero_cost=False, flexible=False):
             "Missing successful agy response",
         )
         raw = event["response"]
-    elif target == "codebuddy":
+    elif target in ("doubao", "muse"):
+        event = json.loads(raw)
+        if isinstance(event, dict) and event.get("status") == "error":
+            raise ValueError(event.get("error") or "CDP adapter error")
+        require(
+            isinstance(event, dict)
+            and event.get("status") == "ok"
+            and isinstance(event.get("response"), str),
+            "Missing CDP response",
+        )
+        raw = event["response"]
+    elif target in ("codebuddy", "workbuddy"):
         event = json.loads(raw)
         if isinstance(event, list):
             require(
@@ -570,7 +648,7 @@ def parse_result(target, raw, zero_cost=False, flexible=False):
                 "Cost not confirmed zero. Paused.",
             )
         raw = event["result"]
-    if target in ("antigravity", "dsh"):
+    if target in ("antigravity", "dsh", "doubao", "muse"):
         raw = raw.strip()
         if raw.startswith("<think>") and "</think>" in raw:
             raw = raw.split("</think>", 1)[1].strip()
@@ -593,7 +671,7 @@ def parse_result(target, raw, zero_cost=False, flexible=False):
                 return "result", raw.strip()
     data = json.loads(raw)
     if (
-        target == "dsh"
+        target in ("dsh", "doubao", "muse")
         and isinstance(data, dict)
         and data
         and not any(
@@ -628,8 +706,12 @@ def execute(db, home, j, target, peer, a):
     require(folder.resolve().is_relative_to(home), "Invalid run folder")
     folder.mkdir(parents=True, exist_ok=False)
     project = getattr(a, "workspace", None)
-    flexible = bool(project and not peer and target == "codex")
-    prompt = prompt_for(db, home, j, peer, a.permission if flexible else None)
+    flexible = bool(
+        (project and not peer and target == "codex")
+        or (not peer and target in ("doubao", "muse") and not json.loads(j["rule"])[1])
+    )
+    prompt = prompt_for(db, home, j, peer, a.permission if (project and not peer and target == "codex") else None, a)
+    a.home = home
     cmd = command(target, a.exe, j, peer, a)
     if target in REAL:
         log(
@@ -642,11 +724,14 @@ def execute(db, home, j, target, peer, a):
                     permission=a.permission,
                     timeout=a.timeout,
                     idle=a.idle_timeout,
+                    **({"session": a.session} if getattr(a, "session", None) else {}),
                 )
             ),
         )
     if target in ("antigravity", "codex"):
         log(db, key, "quota", a.quota)
+    elif target in ("doubao", "muse"):
+        log(db, key, "quota", f"CDP 后台管道 · {target}（复用独立窗口登录）")
     if target == "antigravity":
         cmd.append(prompt)
     if target == "dsh":
@@ -727,6 +812,8 @@ def execute(db, home, j, target, peer, a):
                     not th.is_alive() and not overflow.is_set(),
                     "Incomplete or oversized output",
                 )
+                if p.returncode != 0 and target in ("doubao", "muse") and raw.strip():
+                    parse_result(target, raw.decode("utf-8-sig"))
                 require(p.returncode == 0, "CLI exit " + str(p.returncode))
             finally:
                 if p.poll() is None:
@@ -749,15 +836,33 @@ def execute(db, home, j, target, peer, a):
                     if p.poll() is None:
                         p.kill()
                     p.wait()
-    if target == "codebuddy":
+    if target in ("codebuddy", "workbuddy"):
         require(
             raw.strip(), "Empty CodeBuddy output. Check CLI connectivity and login."
         )
+    decoded_raw = raw.decode("utf-8-sig")
     kind, body = parse_result(
-        target, raw.decode("utf-8-sig"), getattr(a, "zero_cost", False), flexible
+        target, decoded_raw, getattr(a, "zero_cost", False), flexible
     )
-    if target == "codebuddy" and getattr(a, "zero_cost", False):
+    if target in ("codebuddy", "workbuddy") and getattr(a, "zero_cost", False):
         log(db, key, "cost", "本轮 CLI 费用回执 USD 0")
+    sess_key = getattr(a, "session", None)
+    if sess_key and not peer:
+        remote_id = ""
+        try:
+            parsed_ev = json.loads(decoded_raw.splitlines()[-1])
+            if isinstance(parsed_ev, list) and parsed_ev:
+                parsed_ev = parsed_ev[-1]
+            if isinstance(parsed_ev, dict):
+                remote_id = str(
+                    parsed_ev.get("session_id") or parsed_ev.get("thread_id") or ""
+                )
+        except (ValueError, IndexError):
+            remote_id = ""
+        prev = chat.get_session(db, sess_key)
+        old_sum = (prev["summary"] + " | ") if (prev and prev.get("summary")) else ""
+        step_sum = f"[{key}#{turn} {target} {kind}] {body[:180]}"
+        chat.save_session(db, sess_key, target, remote_id, (old_sum + step_sum)[-900:])
     if peer:
         require(kind in ("pass", "reject"), "Invalid peer decision")
         read_verified(home, j)
@@ -833,9 +938,86 @@ def status(db):
     )
 
 
+def handle_memory(db, a):
+    target_db = memory.global_connect() if getattr(a, "global_scope", False) else db
+    try:
+        act = a.mem_cmd
+        if act == "add":
+            return memory.add(
+                target_db,
+                a.content,
+                kind=a.kind,
+                topic=a.topic,
+                source_job=a.source_job,
+                pinned=a.pin,
+            )
+        if act == "list":
+            return {
+                "memories": memory.search(
+                    target_db,
+                    kind=a.kind,
+                    include_archived=a.all,
+                    limit=a.limit,
+                )
+            }
+        if act == "search":
+            return {
+                "memories": memory.search(
+                    target_db,
+                    query=a.query,
+                    kind=a.kind,
+                    include_archived=a.all,
+                    limit=a.limit,
+                )
+            }
+        if act == "pin":
+            return memory.update(target_db, a.id, pinned=not a.unpin)
+        if act == "archive":
+            return memory.update(target_db, a.id, archived=not a.restore)
+        if act == "export":
+            md = memory.export_markdown(target_db)
+            if a.out:
+                out_path = a.out.resolve()
+                out_path.write_text(md, encoding="utf-8")
+                return {"exported": str(out_path), "bytes": len(md.encode("utf-8"))}
+            return {"markdown": md}
+    finally:
+        if target_db is not db:
+            target_db.close()
+
+
+def handle_chat(db, a):
+    act = a.chat_cmd
+    if act == "post":
+        return chat.post(
+            db,
+            a.text,
+            sender=a.sender,
+            channel=a.channel,
+            recipient=a.to,
+            task_id=a.task,
+            reply_to=a.reply,
+        )
+    if act == "read":
+        msgs = chat.read(
+            db,
+            channel=a.channel,
+            recipient=a.to,
+            task_id=a.task,
+            since=a.since,
+            limit=a.limit,
+        )
+        return {
+            "messages": msgs,
+            "last_seq": msgs[-1]["seq"] if msgs else a.since,
+        }
+    if act == "channels":
+        return {"channels": chat.channels(db)}
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", action="version", version="AgentCrew 0.4.0")
+    parser.add_argument("--version", action="version", version="AgentCrew 0.5.0")
     parser.add_argument("--home", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("discover")
@@ -861,6 +1043,61 @@ def main():
     p.add_argument("--contains", default="")
     p.add_argument("--json-object", action="store_true")
     p.add_argument("--after", nargs="+", default=[])
+    p = sub.add_parser("reassign")
+    p.add_argument("id")
+    p.add_argument("--agent", choices=REAL + MOCK, required=True)
+    p.add_argument("--peer", choices=REAL + MOCK + ("",))
+    p.add_argument("--note", default="")
+    p = sub.add_parser("cdp-login")
+    p.add_argument("target", choices=tuple(cdp.TARGETS))
+    p.add_argument("--exe")
+    p = sub.add_parser("memory")
+    msub = p.add_subparsers(dest="mem_cmd", required=True)
+    mp = msub.add_parser("add")
+    mp.add_argument("content")
+    mp.add_argument("--kind", choices=memory.KINDS, default="fact")
+    mp.add_argument("--topic", default="")
+    mp.add_argument("--source-job", default="")
+    mp.add_argument("--pin", action="store_true")
+    mp.add_argument("--global", dest="global_scope", action="store_true")
+    mp = msub.add_parser("list")
+    mp.add_argument("--kind", choices=memory.KINDS)
+    mp.add_argument("--all", action="store_true")
+    mp.add_argument("--limit", type=int, default=30)
+    mp.add_argument("--global", dest="global_scope", action="store_true")
+    mp = msub.add_parser("search")
+    mp.add_argument("query")
+    mp.add_argument("--kind", choices=memory.KINDS)
+    mp.add_argument("--all", action="store_true")
+    mp.add_argument("--limit", type=int, default=20)
+    mp.add_argument("--global", dest="global_scope", action="store_true")
+    mp = msub.add_parser("pin")
+    mp.add_argument("id", type=int)
+    mp.add_argument("--unpin", action="store_true")
+    mp.add_argument("--global", dest="global_scope", action="store_true")
+    mp = msub.add_parser("archive")
+    mp.add_argument("id", type=int)
+    mp.add_argument("--restore", action="store_true")
+    mp.add_argument("--global", dest="global_scope", action="store_true")
+    mp = msub.add_parser("export")
+    mp.add_argument("--out", type=Path)
+    mp.add_argument("--global", dest="global_scope", action="store_true")
+    p = sub.add_parser("chat")
+    csub = p.add_subparsers(dest="chat_cmd", required=True)
+    cp = csub.add_parser("post")
+    cp.add_argument("text")
+    cp.add_argument("--channel", default="general")
+    cp.add_argument("--from", dest="sender", default="supervisor")
+    cp.add_argument("--to", default="")
+    cp.add_argument("--task", default="")
+    cp.add_argument("--reply", type=int)
+    cp = csub.add_parser("read")
+    cp.add_argument("--channel")
+    cp.add_argument("--to")
+    cp.add_argument("--task")
+    cp.add_argument("--since", type=int, default=0)
+    cp.add_argument("--limit", type=int, default=50)
+    csub.add_parser("channels")
     p = sub.add_parser("auto")
     p.add_argument("id")
     p.add_argument("--policy", type=Path, required=True)
@@ -908,10 +1145,27 @@ def main():
     home = a.home.resolve()
     if a.command == "init":
         return init(home, a.mode, a.budget)
+    if a.command == "cdp-login":
+        if a.exe:
+            require(
+                Path(a.exe).is_absolute()
+                and Path(a.exe).is_file()
+                and not re.search(r'[&|<>^%!"\r\n]', a.exe),
+                "Invalid browser executable path",
+            )
+        return say(
+            cdp.open_login_window(a.target, cdp.default_profile_dir(a.target), a.exe)
+        )
     require((home / "crew.sqlite").is_file(), "Run init first")
     db = connect(home)
     try:
         budget.migrate(db)
+        memory.migrate(db)
+        chat.migrate(db)
+        if a.command == "memory":
+            return say(handle_memory(db, a))
+        if a.command == "chat":
+            return say(handle_chat(db, a))
         if a.command == "budget":
             if a.task is not None:
                 job(db, a.task)
@@ -937,8 +1191,16 @@ def main():
                     "Live requires --only and --exe",
                 )
                 found = discover()[a.live]["path"]
+                allowed_paths = {Path(found).resolve()} if found else set()
+                if a.live == "doubao":
+                    desk = discover()["doubao"].get("desktop")
+                    if desk and Path(desk).is_file():
+                        allowed_paths.add(Path(desk).resolve())
+                        app_bin = Path(desk).parent / "app/Doubao.exe"
+                        if app_bin.is_file():
+                            allowed_paths.add(app_bin.resolve())
                 require(
-                    found and Path(found).resolve() == Path(a.exe).resolve(),
+                    Path(a.exe).resolve() in allowed_paths,
                     "Executable not in detected paths",
                 )
                 require(

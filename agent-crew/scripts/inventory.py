@@ -7,6 +7,8 @@ import shutil
 import subprocess
 import time
 
+import cdp
+
 _cache = None
 _scan = r"""
 [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
@@ -57,8 +59,15 @@ def desktop():
 
 def enrich(result):
     hits = desktop()
+    browser = None
+    try:
+        browser = cdp.find_browser()
+    except ValueError:
+        browser = None
     for name in ("doubao", "muse", "workbuddy", "kimi"):
-        result[name] = dict(path=None, adapter=False, login="unknown", verified=False)
+        result.setdefault(
+            name, dict(path=None, adapter=False, login="unknown", verified=False)
+        )
     for name, t in result.items():
         aliases = {"dsh": ["deepseek harness"], "doubao": ["豆包", "doubao"]}.get(
             name, [name]
@@ -83,30 +92,22 @@ def enrich(result):
                 if path:
                     t.update(path=path, source="PATH")
                     break
-        if not t["path"] and name == "antigravity":
-            for path in [
-                Path.home() / ".local/bin/agy.exe",
-                Path.home() / ".gemini/antigravity/bin/agy.exe",
-                Path.home() / ".gemini/antigravity/bin/agentapi.bat",
-                Path.home() / ".antigravity/antigravity/bin/agy.exe",
-            ]:
-                if path.is_file():
-                    t.update(path=str(path), source="用户目录")
-                    break
         if name == "antigravity":
-            candidates = [
+            local_app = Path(os.getenv("LOCALAPPDATA", str(Path.home())))
+            agy_candidates = [
                 os.getenv("AGENTCREW_AGY"),
                 shutil.which("agy"),
-                str(
-                    Path(os.getenv("LOCALAPPDATA", str(Path.home())))
-                    / "agy/bin/agy.exe"
-                ),
+                str(local_app / "agy/bin/agy.exe"),
+                str(local_app / "Programs/antigravity/resources/app/bin/agy.exe"),
+                str(Path.home() / ".local/bin/agy.exe"),
+                str(Path.home() / ".gemini/antigravity/bin/agy.exe"),
+                str(Path.home() / ".antigravity/antigravity/bin/agy.exe"),
                 t["path"],
             ]
             agy = next(
                 (
                     v
-                    for v in candidates
+                    for v in agy_candidates
                     if v
                     and Path(v).is_absolute()
                     and Path(v).is_file()
@@ -117,19 +118,48 @@ def enrich(result):
             t["adapter"] = bool(agy)
             if agy:
                 t.update(path=agy, source="Antigravity CLI")
-        t["level"] = (
-            (
-                "实验适配"
-                if name == "dsh"
-                else "已适配"
-                if t["adapter"]
-                else "命令行待验证"
-            )
-            if t["path"]
-            else "仅桌面"
-            if app
-            else "未检测到"
+            elif not t["path"]:
+                api_bat = Path.home() / ".gemini/antigravity/bin/agentapi.bat"
+                if api_bat.is_file():
+                    t.update(path=str(api_bat), source="用户目录")
+
+    cb = result.get("codebuddy", {})
+    if cb.get("path") and not result["workbuddy"].get("path"):
+        result["workbuddy"].update(
+            path=cb["path"],
+            adapter=True,
+            source="共用 CodeBuddy CLI",
         )
+
+    for name in ("doubao", "muse"):
+        t = result[name]
+        if browser and not t["path"]:
+            t.update(
+                path=browser,
+                adapter=True,
+                source="CDP 浏览器宿主",
+            )
+
+    for name, t in result.items():
+        app = t.get("desktop")
+        if name in ("doubao", "muse") and t["adapter"]:
+            t["level"] = "实验适配 · CDP 后台"
+        elif name == "workbuddy" and t["adapter"]:
+            t["level"] = "已适配 · 经 CodeBuddy"
+        else:
+            t["level"] = (
+                (
+                    "实验适配"
+                    if name == "dsh"
+                    else "已适配"
+                    if t["adapter"]
+                    else "命令行待验证"
+                )
+                if t["path"]
+                else "仅桌面"
+                if app
+                else "未检测到"
+            )
         if (
             name == "antigravity"
             and t["path"]

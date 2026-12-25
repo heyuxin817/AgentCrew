@@ -39,7 +39,7 @@ def migrate(db):
             ).fetchone():
                 db.execute("""INSERT INTO launches
                     SELECT date(ts,'unixepoch','localtime'),id,count(*) FROM events
-                    WHERE kind='running' AND body IN ('codex','antigravity','dsh','codebuddy')
+                    WHERE kind='running' AND body IN ('codex','antigravity','dsh','codebuddy','workbuddy','doubao','muse')
                     GROUP BY 1,2""")
 
 
