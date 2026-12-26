@@ -34,7 +34,7 @@ def _probe_codex_limits(exe):
         {
             "id": 1,
             "method": "initialize",
-            "params": {"clientInfo": {"name": "agentcrew", "version": "0.5.0"}},
+            "params": {"clientInfo": {"name": "agentcrew", "version": "0.5.1"}},
         },
         {"method": "initialized", "params": {}},
         {"id": 2, "method": "account/rateLimits/read", "params": {}},
@@ -529,7 +529,7 @@ def main():
             self.send_header("Referrer-Policy", "no-referrer")
             self.send_header(
                 "Content-Security-Policy",
-                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
+                "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'",
             )
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

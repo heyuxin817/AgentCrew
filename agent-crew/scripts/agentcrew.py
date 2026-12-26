@@ -1017,7 +1017,7 @@ def handle_chat(db, a):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", action="version", version="AgentCrew 0.5.0")
+    parser.add_argument("--version", action="version", version="AgentCrew 0.5.1")
     parser.add_argument("--home", type=Path)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("discover")

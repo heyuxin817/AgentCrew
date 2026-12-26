@@ -1,4 +1,6 @@
-# AgentCrew 0.5.0
+# AgentCrew 0.5.1
+
+Dashboard update with smoother transitions, reduced-motion support and embedded icons.
 
 Local-first multi-agent coordination skill powered by Python 3.10+ standard library and SQLite — zero external runtime dependencies, zero servers, and zero credential scraping.
 
