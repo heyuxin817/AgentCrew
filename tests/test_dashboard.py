@@ -66,5 +66,26 @@ class Board(unittest.TestCase):
                     proc.wait(timeout=8)
 
 
+    def test_two_dashboards_never_share_a_port(self):
+        import monitor
+        with monitor.LocalDashboardServer(("127.0.0.1",0),monitor.BaseHTTPRequestHandler) as first:
+            with self.assertRaises(OSError):
+                with monitor.LocalDashboardServer(first.server_address,monitor.BaseHTTPRequestHandler):
+                    self.fail("second dashboard reused the original listener")
+
+    def test_no_path_is_not_a_runnable_adapter(self):
+        import inventory
+        with patch.object(dashboard.crew.shutil,"which",return_value=None), patch.dict(
+                dashboard.os.environ,{"USERPROFILE":str(Path.home()),"HOME":str(Path.home())},clear=True), patch.object(inventory.Path,"is_file",return_value=False):
+            tools=dashboard.crew.discover()
+        self.assertFalse(any(v["adapter"] for v in tools.values() if not v["path"]))
+
+    def test_unconfigured_external_handoff_stays_closed(self):
+        import guard,relay
+        with patch.object(guard,"DEFAULT_HANDOFF_SCRIPT",None), patch.object(relay,"DEFAULT_HANDOFF_SCRIPT",None):
+            self.assertIsNone(guard._read_handoff_holder(project_id="example"))
+            self.assertEqual(relay.handoff_busy("example"),"unknown-handoff")
+
+
 if __name__ == "__main__":
     unittest.main()

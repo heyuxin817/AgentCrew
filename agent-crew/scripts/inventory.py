@@ -8,6 +8,7 @@ import subprocess
 import time
 
 import cdp
+import doubao_work
 
 _cache = None
 _scan = r"""
@@ -34,7 +35,7 @@ ConvertTo-Json -InputObject $items -Compress
 
 def desktop():
     global _cache
-    if os.name != "nt":
+    if os.name != "nt" or not os.getenv("SystemRoot"):
         return {}
     if _cache and time.monotonic() - _cache[0] < 120:
         return _cache[1]
@@ -92,6 +93,17 @@ def enrich(result):
                 if path:
                     t.update(path=path, source="PATH")
                     break
+        if name == "codex" and os.name == "nt":
+            cur_p = t.get("path") or ""
+            if not cur_p or cur_p.lower().endswith(".cmd"):
+                local_app = Path(os.getenv("LOCALAPPDATA", str(Path.home())))
+                bins = sorted(
+                    (local_app / "OpenAI/Codex/bin").glob("*/codex.exe"),
+                    key=lambda p: p.stat().st_mtime,
+                    reverse=True,
+                ) if (local_app / "OpenAI/Codex/bin").is_dir() else []
+                if bins:
+                    t.update(path=str(bins[0]), adapter=True, source="Codex Desktop Bin")
         if name == "antigravity":
             local_app = Path(os.getenv("LOCALAPPDATA", str(Path.home())))
             agy_candidates = [
@@ -131,6 +143,11 @@ def enrich(result):
             source="共用 CodeBuddy CLI",
         )
 
+    # Preserve the legacy browser adapter for non-selected ledgers. An installed
+    # doubao.cmd must not accidentally be passed to the browser CDP adapter.
+    d = result["doubao"]
+    d["work_cli_path"] = doubao_work.detect()
+    d.update(path=None, adapter=False, source="")
     for name in ("doubao", "muse"):
         t = result[name]
         if browser and not t["path"]:
@@ -142,6 +159,8 @@ def enrich(result):
 
     for name, t in result.items():
         app = t.get("desktop")
+        if not t.get("path"):
+            t["adapter"] = False
         if name in ("doubao", "muse") and t["adapter"]:
             t["level"] = "实验适配 · CDP 后台"
         elif name == "workbuddy" and t["adapter"]:

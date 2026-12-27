@@ -79,10 +79,13 @@ def main():
                     crew.init(home, "eco", 0)
             state.unlink(missing_ok=True)
             (home / "dashboard.stop").unlink(missing_ok=True)
+            py_exe = sys.executable
+            # Keep the current interpreter and virtual environment. CREATE_NO_WINDOW
+            # already hides the child and avoids switching to a different firewall identity.
             with (home / "dashboard.log").open("ab") as err:
                 proc = subprocess.Popen(
                     [
-                        sys.executable,
+                        py_exe,
                         "-I",
                         "-B",
                         str(Path(__file__).with_name("monitor.py")),
@@ -96,7 +99,6 @@ def main():
                     start_new_session=os.name != "nt",
                     creationflags=(
                         getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                        | getattr(subprocess, "DETACHED_PROCESS", 0)
                         | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
                     ),
                 )

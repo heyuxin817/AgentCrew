@@ -10,3 +10,12 @@ dist/
 .env*
 
 .agentcrew-dsh
+
+# Local browser and client scratch files
+/scoped_dir*/
+/node-compile-cache/
+/codebuddy-marketplace-update-*/
+/.bun-*.node
+bridges.json
+room-policy.json
+dashboard-settings.json
