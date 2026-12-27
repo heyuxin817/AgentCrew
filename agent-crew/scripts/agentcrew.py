@@ -400,9 +400,9 @@ def claim(db, a):
                 a._codex_guard_checked = True
             else:
                 a.quota = (
-                    options.quota(a.exe, a.model, relay=True)
+                    options.quota(a.exe, a.model, relay=True, home=home)
                     if is_relay
-                    else options.quota(a.exe, a.model)
+                    else options.quota(a.exe, a.model, home=home)
                 )
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             log(db, a.only, "paused", str(exc)[:180])

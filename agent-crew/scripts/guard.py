@@ -293,9 +293,14 @@ def verify_billing_safe(data, require_zero_credits=True):
     return zero_bal
 
 
-def classify_codex_limits(data, now=None):
+def classify_codex_limits(data, now=None, home=None):
     """Non-throwing structured classifier for dashboard & relay recovery checks."""
     ts_now = float(time.time() if now is None else now)
+    import options as _opt
+    pol = _opt.guard_policy("codex", home=home)
+    eff_5h = float(pol["min_5h"])
+    eff_week = float(pol["min_weekly"])
+    eff_hard = min(HARD_STOP_PCT, eff_5h) if eff_5h > 0 else 0.0
     if not isinstance(data, dict):
         return {
             "tier": "unknown",
@@ -307,6 +312,7 @@ def classify_codex_limits(data, now=None):
             "plan": "未知",
             "billing_safe": False,
             "paid_locked": True,
+            "guard_policy": pol,
             "credits_summary": "未知",
             "reason": "未读取到额度数据，已默认暂停真实调用",
         }
@@ -376,26 +382,34 @@ def classify_codex_limits(data, now=None):
         tier = "unknown"
         label = "保护性暂停"
         reason = "额度窗口已过期或计费方式未确认，默认暂停真实调用"
-    elif reached or rem_5h <= HARD_STOP_PCT:
+    elif reached or rem_5h <= eff_hard:
         tier = "hard_stop"
         label = "等待恢复"
-        reason = f"5小时剩余 {rem_5h:g}% ≤ 2% 硬止损线，禁止一切 Codex 新调用（含重试/审查/返工）"
-    elif rem_week <= WEEKLY_STOP_PCT:
+        reason = (
+            f"5小时剩余 {rem_5h:g}% 已用完，禁止 Codex 新调用"
+            if eff_hard <= 0
+            else f"5小时剩余 {rem_5h:g}% ≤ {eff_hard:g}% 硬止损线，禁止一切 Codex 新调用（含重试/审查/返工）"
+        )
+    elif (eff_week > 0 and rem_week <= eff_week) or rem_week <= 0:
         tier = "weekly_stop"
         label = "等待恢复"
-        reason = f"周剩余 {rem_week:g}% ≤ 15% 周保护线，暂停 Codex 调用等待恢复"
+        reason = (
+            f"周剩余 {rem_week:g}% 已用完，暂停 Codex 调用等待恢复"
+            if eff_week <= 0
+            else f"周剩余 {rem_week:g}% ≤ {eff_week:g}% 周保护线，暂停 Codex 调用等待恢复"
+        )
     elif not billing_safe:
         tier = "billing_paused"
         label = "保护性暂停"
         reason = f"检测到付费余额或计费未确认（{credits_summary}），默认暂停防误扣"
-    elif rem_5h <= NORMAL_PAUSE_PCT:
+    elif eff_5h > 0 and rem_5h <= eff_5h:
         tier = "reserved"
         label = "预留额度"
-        reason = f"5小时剩余 {rem_5h:g}%（2%~7% 预留区）：Codex 自主开发已暂停，仅限经内核核实的 Antigravity 发起小型调度"
+        reason = f"5小时剩余 {rem_5h:g}%（{eff_hard:g}%~{eff_5h:g}% 预留区）：Codex 自主开发已暂停，仅限经内核核实的 Antigravity 发起小型调度"
     else:
         tier = "normal"
         label = "正常运行"
-        reason = f"5小时剩余 {rem_5h:g}% ＞ 7%，周剩余 {rem_week:g}%，无付费余额风险"
+        reason = f"5小时剩余 {rem_5h:g}%，周剩余 {rem_week:g}%，无付费余额风险"
 
     return {
         "tier": tier,
@@ -410,6 +424,7 @@ def classify_codex_limits(data, now=None):
         "has_credits": has_credits,
         "credits_balance": bal,
         "credits_summary": credits_summary,
+        "guard_policy": pol,
         "reason": reason,
     }
 

@@ -34,21 +34,36 @@ class TestProviderQuotaRoutes(unittest.TestCase):
         self.addCleanup(self.db.close)
 
     def test_groups_independent_and_actual_thresholds(self):
-        with patch.object(options, "read_agy_usage", return_value=groups()):
-            q = monitor._probe_agy_limits("fake")
+        # Default policy: no artificial early cutoff (0% / 0%); only exhausted (0%) stops.
+        with patch.object(options, "read_agy_usage", return_value=groups(0.0, .7, .8, .8)):
+            q = monitor._probe_agy_limits("fake", home=self.home)
             self.assertEqual(q["state_label"], "部分型号可用")
             self.assertFalse(q["paused"])
             self.assertEqual(q["model_groups"]["gemini"]["state"], "low")
             self.assertEqual(q["model_groups"]["3p"]["state"], "normal")
             with self.assertRaises(options.IncludedQuotaError) as x:
-                options.quota("fake", "gemini-test")
+                options.quota("fake", "gemini-test", home=self.home)
             self.assertEqual(x.exception.code, "low")
-            self.assertIn("3p", options.quota("fake", "claude-test"))
-        with patch.object(options, "read_agy_usage", return_value=groups(.8,.8,.04,.01)):
-            self.assertFalse(monitor._probe_agy_limits("fake")["paused"])
-            self.assertIn("gemini", options.quota("fake", "gemini-test"))
+            self.assertIn("3p", options.quota("fake", "claude-test", home=self.home))
+        # Non-zero remaining (e.g. 23% weekly, 73% 5h) is normal by default.
+        with patch.object(options, "read_agy_usage", return_value=groups(.73, .23, .8, 0.0)):
+            q = monitor._probe_agy_limits("fake", home=self.home)
+            self.assertEqual(q["model_groups"]["gemini"]["state"], "normal")
+            self.assertEqual(q["model_groups"]["3p"]["state"], "low")
+            self.assertFalse(q["paused"])
+            self.assertIn("gemini", options.quota("fake", "gemini-test", home=self.home))
             with self.assertRaises(options.IncludedQuotaError):
-                options.quota("fake", "claude-test")
+                options.quota("fake", "claude-test", home=self.home)
+        # User-configured custom protection line persists and applies immediately.
+        options.save_agy_guard_policy(self.home, min_5h=10, min_weekly=25)
+        with patch.object(options, "read_agy_usage", return_value=groups(.73, .23, .8, .8)):
+            q = monitor._probe_agy_limits("fake", home=self.home)
+            self.assertEqual(q["guard_policy"], {"min_5h": 10, "min_weekly": 25})
+            self.assertEqual(q["model_groups"]["gemini"]["state"], "low")
+            self.assertEqual(q["model_groups"]["3p"]["state"], "normal")
+            with self.assertRaises(options.IncludedQuotaError) as x:
+                options.quota("fake", "gemini-test", home=self.home)
+            self.assertEqual(x.exception.code, "low")
 
     def test_missing_stale_malformed_and_boundary(self):
         for g in (groups(None,.6,.8,.8), groups("0.8",.8,.8,.8),
@@ -56,9 +71,13 @@ class TestProviderQuotaRoutes(unittest.TestCase):
                   groups(.8,.8,.8,.8,reset="not-a-date")):
             with patch.object(options, "read_agy_usage", return_value=g):
                 with self.assertRaises(options.IncludedQuotaError) as x:
-                    options.quota("fake", "gemini-test")
+                    options.quota("fake", "gemini-test", home=self.home)
                 self.assertEqual(x.exception.code, "unknown")
+        # Custom threshold boundary checks
         for window, week, normal in ((.10,.8,False),(.1001,.25,True),(.5,.2499,False)):
+            self.assertEqual(options.agy_quota_groups(groups(window,week), min_5h=10, min_weekly=25)["gemini"]["state"]=="normal",normal)
+        # Default 0% boundary checks
+        for window, week, normal in ((0.0,.8,False),(.01,.01,True),(.5,0.0,False)):
             self.assertEqual(options.agy_quota_groups(groups(window,week))["gemini"]["state"]=="normal",normal)
         with patch.object(options,"read_agy_usage",return_value=groups(.15,.4,.8,.8)):
             with self.assertRaises(options.IncludedQuotaError):
@@ -67,7 +86,7 @@ class TestProviderQuotaRoutes(unittest.TestCase):
     def test_chat_exact_selected_group_and_no_paid_fallback(self):
         c.budget.configure(self.db,total=1)
         with (patch.object(options,"models",return_value=["gemini-test","claude-test"]),
-              patch.object(options,"read_agy_usage",return_value=groups()),
+              patch.object(options,"read_agy_usage",return_value=groups(0.0,.7,.8,.8)),
               patch.object(monitor.subprocess,"run",return_value=NS(stdout=b'{"response":"OK"}')) as launch):
             d={"antigravity":{"path":"fake"}}
             g=monitor._chat_reply_for_member(self.home,dict(name="g",tool="antigravity",model="gemini-test"),"hi",[],d)

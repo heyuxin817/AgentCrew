@@ -5,54 +5,64 @@
 <title>AgentCrew</title>
 <style>
 :root{
-  --bg:#0b0e14;
-  --bg-elev:#121722;
-  --bg-hover:#181f2e;
-  --bg-soft:#1d2536;
+  --bg:#090d16;
+  --bg-elev:rgba(19,25,38,.86);
+  --bg-hover:rgba(27,36,54,.92);
+  --bg-soft:rgba(24,32,48,.78);
   --line:rgba(255,255,255,.08);
-  --line-strong:rgba(255,255,255,.15);
-  --text:#f1f5f9;
-  --sub:#94a3b8;
-  --dim:#64748b;
-  --accent:#38bdf8;
-  --accent-bg:rgba(56,189,248,.12);
+  --line-strong:rgba(255,255,255,.16);
+  --rim:inset 0 1px 0 rgba(255,255,255,.085);
+  --text:#f4f7fc;
+  --sub:#9aa8be;
+  --dim:#6c7b93;
+  --accent:#38a3ff;
+  --accent-2:#6366f1;
+  --accent-bg:rgba(56,163,255,.14);
+  --accent-glow:0 8px 24px rgba(56,163,255,.26);
   --ok:#10b981;
-  --ok-bg:rgba(16,185,129,.13);
+  --ok-bg:rgba(16,185,129,.14);
   --warn:#f59e0b;
   --warn-bg:rgba(245,158,11,.14);
   --err:#f43f5e;
   --err-bg:rgba(244,63,94,.14);
+  --shadow:0 2px 6px rgba(0,0,0,.24),0 14px 36px rgba(0,0,0,.24);
+  --shadow-hover:0 6px 16px rgba(0,0,0,.32),0 22px 48px rgba(0,0,0,.32);
   --ease:cubic-bezier(.16,1,.3,1);
   --ease-out-expo:cubic-bezier(.16,1,.3,1);
   --ease-out-quart:cubic-bezier(.25,1,.5,1);
   --ease-in-out-cubic:cubic-bezier(.65,0,.35,1);
-  --ease-spring:cubic-bezier(.34,1.38,.64,1);
-  --dur-fast:.18s;
-  --dur-mid:.38s;
-  --dur-slow:.82s;
-  --stagger:42ms;
-  --spot:rgba(56,189,248,.11);
+  --ease-spring:cubic-bezier(.34,1.42,.64,1);
+  --dur-fast:.2s;
+  --dur-mid:.42s;
+  --dur-slow:.88s;
+  --stagger:48ms;
+  --spot:rgba(56,163,255,.11);
   color-scheme:dark;
 }
 html[data-theme="light"]{
-  --bg:#f4f6f9;
-  --bg-elev:#ffffff;
-  --bg-hover:#f8fafc;
-  --bg-soft:#eef2f7;
+  --bg:#f2f5fa;
+  --bg-elev:rgba(255,255,255,.92);
+  --bg-hover:#ffffff;
+  --bg-soft:#edf1f8;
   --line:rgba(15,23,42,.08);
   --line-strong:rgba(15,23,42,.15);
+  --rim:inset 0 1px 0 rgba(255,255,255,.95);
   --text:#0f172a;
   --sub:#475569;
-  --dim:#94a3b8;
+  --dim:#7c8aa0;
   --accent:#0284c7;
+  --accent-2:#4f46e5;
   --accent-bg:rgba(2,132,199,.1);
+  --accent-glow:0 8px 22px rgba(2,132,199,.22);
   --ok:#059669;
   --ok-bg:rgba(5,150,105,.1);
   --warn:#d97706;
   --warn-bg:rgba(217,119,6,.1);
   --err:#e11d48;
   --err-bg:rgba(225,29,72,.1);
-  --spot:rgba(2,132,199,.07);
+  --shadow:0 1px 3px rgba(15,23,42,.05),0 10px 28px rgba(15,23,42,.06);
+  --shadow-hover:0 4px 12px rgba(15,23,42,.07),0 18px 40px rgba(15,23,42,.1);
+  --spot:rgba(2,132,199,.075);
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -62,12 +72,45 @@ html[data-theme="light"]{
 ::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:99px}
 body{
   margin:0;
+  min-height:100vh;
   background:var(--bg);
   color:var(--text);
   font:14px/1.6 "PingFang SC","Microsoft YaHei UI",-apple-system,BlinkMacSystemFont,sans-serif;
   font-variant-numeric:tabular-nums;
   -webkit-font-smoothing:antialiased;
-  transition:background .3s var(--ease),color .3s var(--ease);
+  transition:background .35s var(--ease),color .35s var(--ease);
+  overflow-x:hidden;
+}
+/* Subtle Ambient Aurora Depth */
+body::before,body::after{
+  content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:0;
+  filter:blur(90px);opacity:.42;will-change:transform;
+}
+body::before{
+  width:520px;height:520px;top:-180px;left:-120px;
+  background:radial-gradient(circle,rgba(56,163,255,.26),rgba(99,102,241,.14) 55%,transparent 75%);
+  animation:ambientFloatA 18s ease-in-out infinite alternate;
+}
+body::after{
+  width:460px;height:460px;bottom:-160px;right:-100px;
+  background:radial-gradient(circle,rgba(16,185,129,.2),rgba(56,163,255,.12) 55%,transparent 75%);
+  animation:ambientFloatB 22s ease-in-out infinite alternate;
+}
+html[data-theme="light"] body::before{
+  background:radial-gradient(circle,rgba(56,189,248,.22),rgba(129,140,248,.12) 55%,transparent 75%);
+  opacity:.65;
+}
+html[data-theme="light"] body::after{
+  background:radial-gradient(circle,rgba(52,211,153,.18),rgba(56,189,248,.1) 55%,transparent 75%);
+  opacity:.6;
+}
+@keyframes ambientFloatA{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(48px,32px,0) scale(1.08)}
+}
+@keyframes ambientFloatB{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  100%{transform:translate3d(-44px,-28px,0) scale(1.07)}
 }
 button,input,select,textarea{font:inherit;color:inherit;background:none;border:0;outline:none}
 button{cursor:pointer}
@@ -75,16 +118,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   box-shadow:0 0 0 2px var(--accent);
 }
 
-.shell{max-width:1160px;margin:0 auto;padding:24px 24px 64px}
+.shell{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:20px 24px 72px}
 
-/* Top Bar */
+/* Frosted Floating Top Bar */
 .topbar{
+  position:sticky;top:12px;z-index:40;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:16px;
-  margin-bottom:28px;
+  margin-bottom:26px;
+  padding:10px 16px;
+  border-radius:18px;
+  background:rgba(15,21,33,.74);
+  backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid var(--line-strong);
+  box-shadow:var(--rim),0 8px 30px rgba(0,0,0,.22);
   flex-wrap:wrap;
+  transition:background .3s var(--ease),border-color .3s var(--ease),box-shadow .3s var(--ease);
+}
+html[data-theme="light"] .topbar{
+  background:rgba(255,255,255,.78);
+  box-shadow:var(--rim),0 8px 26px rgba(15,23,42,.07);
 }
 .brand{display:flex;align-items:center;gap:11px;user-select:none}
 .mark{
@@ -726,14 +782,543 @@ html[data-theme="light"] .crew-glow{opacity:.28}
   .tasks-wrap,.track{grid-template-columns:1fr}
   .seg button{padding:7px 12px}
 }
-.models{border-top:1px solid var(--line);margin-top:15px;padding-top:12px;font-size:12px}
-.models summary{color:var(--accent);cursor:pointer;font-weight:600;padding:4px 0}
-.models section{max-height:250px;overflow:auto;margin-top:8px}
-.models section div{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.models{border-top:1px solid var(--line);margin-top:14px;padding-top:10px;font-size:12px}
+.models summary{color:var(--sub);cursor:pointer;font-weight:500;padding:2px 0;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.models summary::-webkit-details-marker{display:none}
+.models summary::after{content:"展开";font-size:11px;color:var(--dim)}
+.models[open] summary::after{content:"收起"}
+.models summary:hover{color:var(--text)}
+.models section{max-height:220px;overflow:auto;margin-top:8px}
+.models section div{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .models code{overflow-wrap:anywhere;font-size:12px;color:var(--text)}
 .models span{white-space:nowrap;color:var(--sub);font-size:11px}
 .models .verified{color:var(--ok)}.models .blocked{color:var(--warn)}
-.pairGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:18px 0;font-size:13px}.pairGrid .search-in,.pairPool{display:block;width:100%;margin:6px 0;height:auto;padding:10px;white-space:normal}.pairPool{border:1px solid var(--line);border-radius:10px;max-height:155px;overflow:auto}.pairPool label{display:block;padding:5px;cursor:pointer;overflow-wrap:anywhere}.pairGrid input[type=checkbox]{vertical-align:middle}.pairPool label:has(:checked){background:rgba(55,155,185,.13);border-radius:6px}
+.pairGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0;font-size:13px}.pairGrid .search-in,.pairPool{display:block;width:100%;margin:6px 0;height:auto;padding:10px;white-space:normal}.pairPool{border:1px solid var(--line);border-radius:10px;max-height:155px;overflow:auto}.pairPool label{display:block;padding:5px;cursor:pointer;overflow-wrap:anywhere}.pairGrid input[type=checkbox]{vertical-align:middle}.pairPool label:has(:checked){background:var(--accent-bg);border-radius:6px}
+
+/* Beginner-Friendly Redesign: Onboarding, Clean Summary Strip & Progressive Disclosure */
+.guide-card{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:20px 22px;
+  margin-bottom:20px;
+  box-shadow:var(--shadow);
+}
+.guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.guide-head h2{margin:0;font-size:16px;font-weight:700;letter-spacing:-.015em}
+.guide-close{font-size:12.5px;color:var(--sub);padding:4px 10px;border-radius:8px;border:1px solid var(--line)}
+.guide-close:hover{color:var(--text);border-color:var(--line-strong)}
+.guide-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:820px){.guide-steps{grid-template-columns:1fr}}
+.gstep{
+  display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+  padding:14px 16px;border-radius:14px;background:var(--bg-soft);
+}
+.gstep-top{display:flex;align-items:center;gap:10px}
+.gnum{
+  width:24px;height:24px;border-radius:99px;flex:0 0 auto;
+  background:var(--accent-bg);color:var(--accent);
+  display:grid;place-items:center;font-size:12px;font-weight:700;
+}
+.gstep b{font-size:14px;font-weight:650}
+.gstep p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.55}
+.gstep-act{align-self:flex-start;font-size:12.5px;font-weight:600;color:var(--accent);padding:0}
+.gstep-act:hover{text-decoration:underline}
+
+.summary-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  padding:14px 18px;border-radius:14px;
+  background:var(--bg-elev);border:1px solid var(--line);
+  margin-bottom:20px;box-shadow:var(--shadow);
+}
+.sum-items{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.sum-item{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.sum-item span{color:var(--sub)}
+.sum-item b{font-weight:650}
+.sum-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.qcard{box-shadow:var(--shadow);border-radius:18px;padding:22px}
+.qavatar{width:38px;height:38px;border-radius:12px;font-size:14px;border:0;color:#fff}
+.qavatar.antigravity{background:linear-gradient(135deg,#0284c7,#38bdf8)}
+.qavatar.codex{background:linear-gradient(135deg,#6d28d9,#a78bfa)}
+.qavatar.workbuddy,.qavatar.codebuddy{background:linear-gradient(135deg,#d97706,#fbbf24)}
+.qavatar.doubao{background:linear-gradient(135deg,#059669,#34d399)}
+.qavatar.muse{background:linear-gradient(135deg,#db2777,#f472b6)}
+.qavatar.dsh{background:linear-gradient(135deg,#2563eb,#60a5fa)}
+.qplain{font-size:13.5px;color:var(--sub);line-height:1.6;padding:4px 0 2px}
+.qplain b{color:var(--text);font-weight:600;display:block;margin-bottom:3px;font-size:14px}
+
+.adv-drawer{
+  margin-top:20px;
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:14px 18px;
+}
+.adv-drawer > summary{
+  cursor:pointer;font-size:13.5px;font-weight:600;color:var(--sub);
+  list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.adv-drawer > summary::-webkit-details-marker{display:none}
+.adv-drawer > summary::after{content:"展开详情";font-size:12px;color:var(--dim);font-weight:500}
+.adv-drawer[open] > summary::after{content:"收起"}
+.adv-drawer > summary:hover{color:var(--text)}
+.adv-body{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+
+.hub-card{
+  background:var(--bg-elev);border:1px solid var(--line);border-radius:18px;
+  padding:20px 22px;margin-bottom:18px;box-shadow:var(--shadow);
+}
+.hub-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.hub-title b{font-size:16px;font-weight:700;display:block}
+.hub-title span{font-size:12.5px;color:var(--sub)}
+.hub-ctrl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.pri:hover{opacity:.94}
+.roster-state{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--ok-bg);color:var(--ok)}
+.roster-state.warn{background:var(--warn-bg);color:var(--warn)}
+.roster-state.grey{background:var(--bg-soft);color:var(--dim)}
+.roster-item.is-paused{opacity:.66}
+.roster-last{font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster-last:empty{display:none}
+.chat-foot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--sub)}
+.chat-foot-row label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.detail-meta-fold{margin-top:10px;font-size:12px;color:var(--sub)}
+.detail-meta-fold summary{cursor:pointer;color:var(--dim);display:inline-block}
+.detail-meta-fold summary:hover{color:var(--text)}
+.guard-box{margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg-soft);padding:8px 10px;font-size:12.5px;transition:border-color .2s,background .2s}
+.guard-box:hover{border-color:var(--line-strong)}
+.guard-box summary{cursor:pointer;color:var(--sub);font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}
+.guard-box summary::-webkit-details-marker{display:none}
+.guard-box summary b{color:var(--text);font-weight:600}
+.guard-form{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;animation:foldReveal .26s var(--ease-out-expo) both}
+.guard-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--sub);font-size:12px}
+.guard-row input{width:64px;padding:4px 8px;border-radius:8px;border:1px solid var(--line-strong);background:var(--bg-elev);color:var(--text);font:600 12.5px var(--font);text-align:center;transition:border-color .18s,box-shadow .18s}
+.guard-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.guard-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+
+/* === Visual Craft & Fluid Motion Elevation === */
+@keyframes foldReveal{
+  from{opacity:0;transform:translateY(-6px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes meterSheen{
+  0%{transform:translateX(-120%) skewX(-18deg)}
+  38%,100%{transform:translateX(260%) skewX(-18deg)}
+}
+@keyframes spin360{to{transform:rotate(360deg)}}
+@keyframes msgPop{
+  from{opacity:0;transform:translateY(10px) scale(.97)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes toastRise{
+  from{opacity:0;transform:translate(-50%,16px) scale(.94)}
+  to{opacity:1;transform:translate(-50%,0) scale(1)}
+}
+@keyframes dotBreathe{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.55;transform:scale(.82)}
+}
+
+.mark{
+  box-shadow:var(--rim),0 4px 14px rgba(56,163,255,.18);
+  transition:transform .32s var(--ease-spring),box-shadow .25s;
+}
+.brand:hover .mark{transform:scale(1.07) rotate(-4deg);box-shadow:var(--rim),0 6px 20px rgba(56,163,255,.3)}
+
+.seg{
+  background:var(--bg-soft);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.14);
+}
+html[data-theme="light"] .seg{box-shadow:inset 0 1px 2px rgba(15,23,42,.06)}
+.seg-pill{
+  background:var(--bg-elev);
+  box-shadow:var(--rim),0 2px 10px rgba(0,0,0,.16);
+}
+html[data-theme="light"] .seg-pill{
+  background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.04);
+}
+
+/* Tactile Glass & Specular Cards */
+.qcard,.guide-card,.summary-bar,.hub-card,.panel,.mcard,.adv-drawer{
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  box-shadow:var(--rim),var(--shadow);
+  transition:transform .28s var(--ease-spring),box-shadow .28s var(--ease-out-expo),border-color .22s,background .22s;
+}
+.qcard:hover{
+  transform:translateY(-4px);
+  border-color:var(--line-strong);
+  box-shadow:var(--rim),var(--shadow-hover);
+}
+.qcard:hover .qavatar{
+  transform:scale(1.07) rotate(-2deg);
+}
+.qavatar{
+  transition:transform .32s var(--ease-spring),box-shadow .28s;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 6px 16px rgba(0,0,0,.22);
+}
+.qavatar.antigravity{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(14,165,233,.34)}
+.qavatar.codex{box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 6px 18px rgba(124,58,237,.32)}
+.qavatar.workbuddy,.qavatar.codebuddy{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(245,158,11,.32)}
+.qavatar.doubao{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(16,185,129,.32)}
+.qavatar.muse{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(236,72,153,.32)}
+.qavatar.dsh{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 18px rgba(37,99,235,.32)}
+
+/* Living Quota Meters */
+.meter-track{
+  height:9px!important;
+  border-radius:99px!important;
+  background:var(--bg-soft);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.18);
+  overflow:hidden;
+  position:relative;
+}
+html[data-theme="light"] .meter-track{box-shadow:inset 0 1px 2px rgba(15,23,42,.08)}
+.meter-fill{
+  position:relative;overflow:hidden;border-radius:99px;
+  transition:width .85s var(--ease-out-expo)!important;
+}
+.meter-fill.ok{
+  background:linear-gradient(90deg,#059669,#10b981,#34d399)!important;
+  box-shadow:0 0 12px rgba(16,185,129,.35);
+}
+.meter-fill.warn{
+  background:linear-gradient(90deg,#d97706,#f59e0b,#fbbf24)!important;
+  box-shadow:0 0 12px rgba(245,158,11,.32);
+}
+.meter-fill.err{
+  background:linear-gradient(90deg,#e11d48,#f43f5e,#fb7185)!important;
+  box-shadow:0 0 12px rgba(244,63,94,.32);
+}
+.meter-fill::after{
+  content:"";position:absolute;top:0;bottom:0;left:0;width:42%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.38),transparent);
+  animation:meterSheen 3.8s ease-in-out infinite;
+  pointer-events:none;
+}
+
+/* Status Tags with Living Dot */
+.tag.ok{display:inline-flex;align-items:center;gap:6px}
+.tag.ok::before{
+  content:"";width:6px;height:6px;border-radius:50%;
+  background:var(--ok);box-shadow:0 0 8px var(--ok);
+  animation:dotBreathe 2.4s ease-in-out infinite;
+}
+
+/* Onboarding Step Cards Polish */
+.gstep{
+  border:1px solid var(--line);
+  transition:transform .24s var(--ease-spring),border-color .22s,background .22s,box-shadow .24s;
+}
+.gstep:hover{
+  transform:translateY(-2px);
+  border-color:var(--line-strong);
+  box-shadow:0 8px 20px rgba(0,0,0,.1);
+}
+.gnum{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:#fff;
+  box-shadow:0 4px 12px rgba(56,163,255,.32);
+}
+.gstep-act{
+  display:inline-flex;align-items:center;gap:4px;
+  transition:transform .2s var(--ease-spring),opacity .18s;
+}
+.gstep:hover .gstep-act{transform:translateX(3px)}
+
+/* Primary Button Sheen & Spin Refresh */
+.btn.pri{
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,var(--accent),#0ea5e9);
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26),var(--accent-glow);
+}
+.btn.pri:hover{
+  transform:translateY(-1.5px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 10px 26px rgba(56,163,255,.34);
+  opacity:1;
+}
+.btn.pri::after{
+  content:"";position:absolute;top:0;bottom:0;left:-60%;width:45%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.26),transparent);
+  transform:skewX(-20deg);
+  transition:left .55s var(--ease-out-expo);
+  pointer-events:none;
+}
+.btn.pri:hover::after{left:125%}
+.btn.soft:hover{transform:translateY(-1px);border-color:var(--line-strong)}
+.spin-ico{display:inline-block;vertical-align:-2px;margin-right:4px;transition:transform .25s}
+.is-spinning .spin-ico{animation:spin360 .8s linear infinite}
+
+/* Smooth Drawer Reveal */
+.adv-drawer[open] .adv-body,.models[open] section{
+  animation:foldReveal .28s var(--ease-out-expo) both;
+}
+
+/* Chatroom Motion & Polish */
+.cmsg{animation:msgPop .3s var(--ease-spring) both}
+.cmsg-bub{
+  box-shadow:0 2px 10px rgba(0,0,0,.08);
+  transition:border-color .2s,box-shadow .2s;
+}
+.cmsg.me .cmsg-bub{
+  background:linear-gradient(135deg,rgba(56,163,255,.18),rgba(99,102,241,.14));
+  border-color:rgba(56,163,255,.32);
+}
+.mchip{transition:transform .18s var(--ease-spring),border-color .18s,background .18s,box-shadow .18s}
+.mchip:not(:disabled):hover{transform:translateY(-1.5px);box-shadow:0 4px 12px rgba(56,163,255,.15)}
+.chat-composer textarea{transition:border-color .2s,box-shadow .2s,background .2s}
+.chat-composer textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg);background:var(--bg-elev)}
+.roster-ava{box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 10px rgba(0,0,0,.18)}
+
+/* Frosted Spring Toast */
+.toast{
+  background:rgba(15,23,42,.88);
+  color:#f8fafc;
+  border:1px solid rgba(255,255,255,.14);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  box-shadow:0 14px 36px rgba(0,0,0,.38);
+  animation:toastRise .32s var(--ease-spring) both;
+}
+html[data-theme="light"] .toast{
+  background:rgba(15,23,42,.9);
+  color:#ffffff;
+}
+/* === Community-Inspired Obsidian & Coral Aesthetic + 60fps Spring Motion === */
+:root{
+  --bg:#13141f;
+  --bg-elev:rgba(15,17,24,.9);
+  --bg-hover:rgba(22,25,36,.95);
+  --bg-soft:rgba(255,255,255,.035);
+  --line:rgba(255,255,255,.085);
+  --line-strong:rgba(255,255,255,.16);
+  --coral:#fb6b45;
+  --coral-soft:rgba(251,107,69,.14);
+  --coral-line:rgba(251,122,82,.38);
+  --nav-grad:linear-gradient(135deg,#38bdf8 0%,#3b82f6 52%,#4f46e5 100%);
+  --bar-grad:linear-gradient(90deg,#f59e0b 0%,#fb7145 58%,#f97316 100%);
+}
+html[data-theme="light"]{
+  --bg:#eef1f7;
+  --bg-elev:rgba(255,255,255,.94);
+  --bg-hover:#ffffff;
+  --bg-soft:rgba(15,23,42,.038);
+  --coral:#ea580c;
+  --coral-soft:rgba(234,88,12,.1);
+  --coral-line:rgba(234,88,12,.34);
+  --nav-grad:linear-gradient(135deg,#0ea5e9 0%,#2563eb 56%,#4f46e5 100%);
+  --bar-grad:linear-gradient(90deg,#f59e0b 0%,#f97316 60%,#ea580c 100%);
+}
+/* Rich Twilight Gradient Atmosphere (matches community mockup) */
+body{
+  background:
+    radial-gradient(62% 52% at 14% 8%,rgba(196,118,92,.26) 0%,transparent 65%),
+    radial-gradient(58% 54% at 86% 12%,rgba(74,108,184,.34) 0%,transparent 68%),
+    radial-gradient(60% 55% at 50% 96%,rgba(86,58,118,.26) 0%,transparent 70%),
+    linear-gradient(160deg,#1a1724 0%,#141826 48%,#13121e 100%)!important;
+  background-attachment:fixed!important;
+}
+html[data-theme="light"] body{
+  background:
+    radial-gradient(58% 48% at 12% 8%,rgba(251,146,112,.18) 0%,transparent 65%),
+    radial-gradient(56% 50% at 88% 12%,rgba(96,165,250,.22) 0%,transparent 66%),
+    linear-gradient(160deg,#f5f6fb 0%,#eef2f9 55%,#f4f2f8 100%)!important;
+  background-attachment:fixed!important;
+}
+
+/* Unboxed Floating Topbar */
+.topbar{
+  position:sticky;top:12px;z-index:45;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  padding:4px 0!important;
+  margin-bottom:22px!important;
+}
+.mark{
+  background:rgba(18,20,28,.86)!important;
+  border:1px solid var(--coral-line)!important;
+  color:var(--coral)!important;
+  box-shadow:0 4px 16px rgba(251,107,69,.22)!important;
+}
+html[data-theme="light"] .mark{background:#ffffff!important}
+.live-dot{
+  background:var(--coral)!important;
+  box-shadow:0 0 0 0 rgba(251,107,69,.65)!important;
+  animation:coralPulse 2.4s infinite!important;
+}
+@keyframes coralPulse{
+  0%{box-shadow:0 0 0 0 rgba(251,107,69,.6)}
+  70%{box-shadow:0 0 0 8px rgba(251,107,69,0)}
+  100%{box-shadow:0 0 0 0 rgba(251,107,69,0)}
+}
+
+/* Luminous Electric-Blue Capsule Nav */
+.seg{
+  border-radius:999px!important;
+  padding:5px!important;
+  background:rgba(16,18,28,.72)!important;
+  backdrop-filter:blur(22px) saturate(180%);
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  border:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+html[data-theme="light"] .seg{
+  background:rgba(255,255,255,.82)!important;
+  border-color:rgba(15,23,42,.1)!important;
+  box-shadow:0 8px 24px rgba(15,23,42,.08)!important;
+}
+.seg-pill{
+  top:5px!important;bottom:5px!important;
+  border-radius:999px!important;
+  background:var(--nav-grad)!important;
+  border:0!important;
+  box-shadow:0 4px 20px rgba(59,130,246,.52),0 0 28px rgba(79,70,229,.34)!important;
+}
+.seg button{padding:7px 18px!important;border-radius:999px}
+.seg button.on{color:#ffffff!important}
+.seg button.on b{background:rgba(255,255,255,.22)!important;color:#ffffff!important}
+
+/* Right Utility Pills (Bronze Shield + Frosted Feedback + Circular Theme) */
+.shield{
+  background:rgba(24,20,24,.76)!important;
+  border:1px solid var(--coral-line)!important;
+  color:#ffd6c4!important;
+  padding:7px 14px!important;
+  backdrop-filter:blur(16px);
+  box-shadow:0 4px 16px rgba(251,107,69,.14)!important;
+}
+html[data-theme="light"] .shield{background:rgba(255,247,243,.9)!important;color:#c2410c!important}
+.fb-btn{
+  border-radius:999px!important;
+  padding:0 14px!important;height:36px!important;
+  background:rgba(18,20,30,.74)!important;
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.12)!important;
+}
+html[data-theme="light"] .fb-btn{background:rgba(255,255,255,.88)!important;border-color:rgba(15,23,42,.12)!important}
+.icon-btn{
+  border-radius:999px!important;width:36px!important;height:36px!important;
+  background:rgba(18,20,30,.74)!important;
+  backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.12)!important;
+}
+html[data-theme="light"] .icon-btn{background:rgba(255,255,255,.88)!important;border-color:rgba(15,23,42,.12)!important}
+
+/* Obsidian Hero Status Banner (Lightning Icon + Actions) */
+.summary-bar{
+  background:var(--bg-elev)!important;
+  border:1px solid var(--line)!important;
+  border-radius:16px!important;
+  padding:16px 20px!important;
+  margin-bottom:22px!important;
+}
+.hero-bolt{
+  width:38px;height:38px;border-radius:11px;flex:0 0 auto;
+  display:grid;place-items:center;color:#fff;
+  background:linear-gradient(135deg,#fb7145,#ea580c);
+  box-shadow:0 4px 18px rgba(249,115,22,.42),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.sum-hero-text b{display:block;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.sum-hero-text span{display:block;font-size:12.5px;color:var(--sub);margin-top:1px}
+
+/* Signature Obsidian Precision Cards with Glowing Coral Corner Brackets */
+.qcard{
+  position:relative;
+  background:var(--bg-elev)!important;
+  border:1px solid var(--line)!important;
+  border-radius:18px!important;
+  padding:22px!important;
+  transform-style:preserve-3d;
+  will-change:transform;
+}
+.qcard .cbr{
+  position:absolute;width:16px;height:16px;pointer-events:none;z-index:2;
+  transition:width .28s var(--ease-spring),height .28s var(--ease-spring),border-color .24s,filter .24s;
+}
+.qcard .cbr.tl{
+  top:9px;left:9px;
+  border-top:2px solid var(--coral);
+  border-left:2px solid var(--coral);
+  border-top-left-radius:7px;
+  opacity:.82;
+}
+.qcard .cbr.br{
+  bottom:9px;right:9px;
+  border-bottom:2px solid var(--coral);
+  border-right:2px solid var(--coral);
+  border-bottom-right-radius:7px;
+  opacity:.82;
+}
+.qcard:hover .cbr{
+  width:22px;height:22px;opacity:1;
+  filter:drop-shadow(0 0 6px rgba(251,107,69,.65));
+}
+
+/* Inset Recessed Content Box inside Cards */
+.qplain{
+  background:var(--bg-soft);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:13px 15px!important;
+  margin-top:4px;
+}
+
+/* Pastel-Vibrant Squircle Avatars (Mockup Palette) */
+.qavatar.antigravity{background:linear-gradient(135deg,#38bdf8,#6366f1)!important;box-shadow:0 6px 18px rgba(59,130,246,.34)!important}
+.qavatar.codex{background:linear-gradient(135deg,#fb7145,#f97316)!important;box-shadow:0 6px 18px rgba(251,107,69,.38)!important}
+.qavatar.workbuddy,.qavatar.codebuddy{background:linear-gradient(135deg,#fb7185,#f472b6)!important;box-shadow:0 6px 18px rgba(244,114,182,.34)!important}
+.qavatar.doubao{background:linear-gradient(135deg,#818cf8,#a78bfa)!important;box-shadow:0 6px 18px rgba(139,92,246,.34)!important}
+.qavatar.dsh{background:linear-gradient(135deg,#fdba74,#fb923c)!important;box-shadow:0 6px 18px rgba(251,146,60,.34)!important}
+.qavatar.muse{background:linear-gradient(135deg,#38bdf8,#22d3ee)!important;box-shadow:0 6px 18px rgba(34,211,238,.34)!important}
+
+/* Warm Sunset Coral-Amber Progress Bars */
+.meter-track{height:6px!important;background:rgba(255,255,255,.08)!important}
+html[data-theme="light"] .meter-track{background:rgba(15,23,42,.08)!important}
+.meter-fill.ok{
+  background:var(--bar-grad)!important;
+  box-shadow:0 0 12px rgba(251,113,69,.42)!important;
+}
+.meter-fill.warn{
+  background:linear-gradient(90deg,#f59e0b,#fb923c)!important;
+  box-shadow:0 0 12px rgba(245,158,11,.36)!important;
+}
+
+/* Refined Bordered Status Pills */
+.tag.ok{
+  background:rgba(251,107,69,.1)!important;
+  border:1px solid rgba(251,122,82,.34)!important;
+  color:#ffd0bc!important;
+}
+.tag.ok::before{background:var(--coral)!important;box-shadow:0 0 8px var(--coral)!important}
+html[data-theme="light"] .tag.ok{
+  background:rgba(234,88,12,.09)!important;
+  border-color:rgba(234,88,12,.28)!important;
+  color:#c2410c!important;
+}
+.tag.warn{
+  background:rgba(236,72,153,.12)!important;
+  border:1px solid rgba(244,114,182,.36)!important;
+  color:#f9a8d4!important;
+}
+html[data-theme="light"] .tag.warn{
+  background:rgba(219,39,119,.08)!important;
+  border-color:rgba(219,39,119,.26)!important;
+  color:#be185d!important;
+}
+.qfoot{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+
+/* Horizon Glow under 3D Chibi Robots */
+.pet-rail{
+  border-bottom:1px solid rgba(255,255,255,.16)!important;
+  box-shadow:0 1px 0 rgba(251,107,69,.14);
+}
+html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!important}
 </style>
 
 <div class="shell">
@@ -748,16 +1333,16 @@ html[data-theme="light"] .crew-glow{opacity:.28}
 
     <div class="seg" role="tablist">
       <div class="seg-pill" id="segPill"></div>
-      <button class="on" data-tab="quota" type="button">额度看板</button>
-      <button data-tab="tasks" type="button">任务动态 <b id="navTaskNum">0</b></button>
-      <button data-tab="chat" type="button">AI 聊天室 <b id="navChatNum">0</b></button>
-      <button data-tab="memory" type="button">团队记忆 <b id="navMemNum">0</b></button>
+      <button class="on" data-tab="quota" type="button">我的 AI</button>
+      <button data-tab="tasks" type="button">一起干活 <b id="navTaskNum">0</b></button>
+      <button data-tab="chat" type="button">AI 群聊 <b id="navChatNum">0</b></button>
+      <button data-tab="memory" type="button">团队笔记 <b id="navMemNum">0</b></button>
     </div>
 
     <div class="top-right">
-      <div class="shield" id="costShield">
+      <div class="shield" id="costShield" title="系统默认防止自动扣费，所有调用均需你确认">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span id="shieldText">正在检查调度权限</span>
+        <span id="shieldText">费用保护中</span>
       </div>
       <div class="fb-wrap">
         <button class="fb-btn" id="fbBtn" type="button" aria-expanded="false" aria-controls="fbPop">
@@ -784,103 +1369,176 @@ html[data-theme="light"] .crew-glow{opacity:.28}
     </div>
   </div>
 
-  <!-- Pane 1: 额度看板 (Default Landing!) -->
+  <!-- Pane 1: 我的 AI (Default Landing!) -->
   <section id="pane-quota" class="pane">
-    <div class="gov-grid" id="govGrid"></div>
-    <div class="advice-bar" id="adviceBar"></div>
-    <div class="quota-grid" id="quotaGrid"></div>
-    <div class="handoff-panel" id="handoffPanel"></div>
-    <div id="moreTools" style="margin-top:18px"></div>
-    <div class="panel" id="dotBridgeCard" style="margin-top:16px" hidden>
-      <div style="display:flex;align-items:center;gap:10px"><div class="roster-ava dot">●</div><b>Dot · 个人协作伙伴</b><span class="tag neutral">按需桥接 · 在线未知</span></div>
-      <p id="dotBridgeStatus" style="color:var(--sub);font-size:13px;margin:10px 0" aria-live="polite"></p>
-      <p style="font-size:12px;color:var(--sub)">在聊天室 @Dot 留下项目消息；回到当前 ChatGPT Dot 对话请它处理。只处理已授权的项目交流，不表示后台实时在线或自动调度。</p>
-      <button type="button" class="btn soft" id="dotOpenRoom" style="margin-top:8px">前往聊天室 @Dot</button>
+    <div class="guide-card" id="quickGuide">
+      <div class="guide-head">
+        <h2>3 步上手 AgentCrew</h2>
+        <button class="guide-close" id="guideClose" type="button">我知道了，收起</button>
+      </div>
+      <div class="guide-steps">
+        <div class="gstep">
+          <div>
+            <div class="gstep-top"><span class="gnum">1</span><b>看看谁能直接用</b></div>
+            <p style="margin-top:8px">下方标绿的 AI 可以立刻对话；显示「待登录」的点一下卡片上的登录按钮，扫完码就能用。</p>
+          </div>
+          <span style="font-size:12px;color:var(--dim)">所有工具默认防误扣费</span>
+        </div>
+        <div class="gstep">
+          <div>
+            <div class="gstep-top"><span class="gnum">2</span><b>像微信群一样问 AI</b></div>
+            <p style="margin-top:8px">去「AI 群聊」拉入你喜欢的模型，点名字单独问，或点 @所有人 让多位 AI 一起出主意。</p>
+          </div>
+          <button class="gstep-act" type="button" data-jump="chat">打开 AI 群聊 →</button>
+        </div>
+        <div class="gstep">
+          <div>
+            <div class="gstep-top"><span class="gnum">3</span><b>让 AI 分工做小项目</b></div>
+            <p style="margin-top:8px">去「一起干活」写一句你想做的事，AI 会自动分工、互相检查，做好了再交给你点确认。</p>
+          </div>
+          <button class="gstep-act" type="button" data-jump="tasks">去发起项目 →</button>
+        </div>
+      </div>
     </div>
+
+    <div class="summary-bar" id="summaryBar">
+      <div class="sum-items" id="summaryItems"></div>
+      <div class="sum-actions">
+        <button class="btn soft" id="showGuideBtn" type="button" style="padding:5px 11px;font-size:12px" hidden>新手引导</button>
+        <button class="btn soft" id="refreshQuotaBtn" type="button" style="padding:5px 12px;font-size:12px"><svg class="spin-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span id="refreshQuotaLbl">刷新额度</span></button>
+        <button class="btn pri" type="button" data-jump="chat" style="padding:6px 14px;font-size:12.5px">去 AI 群聊</button>
+      </div>
+    </div>
+
+    <div class="quota-grid" id="quotaGrid"></div>
+
+    <div id="moreTools" style="margin-top:16px"></div>
+
+    <div class="panel" id="dotBridgeCard" style="margin-top:16px" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:11px">
+          <div class="roster-ava dot">●</div>
+          <div>
+            <b style="display:block;font-size:14.5px">Dot · 个人协助伙伴</b>
+            <span id="dotBridgeStatus" style="color:var(--sub);font-size:12.5px" aria-live="polite"></span>
+          </div>
+        </div>
+        <button type="button" class="btn soft" id="dotOpenRoom" style="padding:6px 12px;font-size:12.5px">去群里 @Dot</button>
+      </div>
+    </div>
+
+    <details class="adv-drawer" id="govDrawer">
+      <summary>高级：调度状态与自动交接记录</summary>
+      <div class="adv-body">
+        <div class="gov-grid" id="govGrid"></div>
+        <div class="advice-bar" id="adviceBar" style="margin-bottom:16px"></div>
+        <div class="handoff-panel" id="handoffPanel" style="margin-top:0;border:0;padding:0;background:none"></div>
+      </div>
+    </details>
   </section>
 
-  <!-- Pane 2: 任务动态 -->
+  <!-- Pane 2: 一起干活 -->
   <section id="pane-tasks" class="pane" hidden>
-    <section class="panel" style="margin-bottom:14px;padding:16px" id="hub">
-      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-        <strong>项目中心</strong><select aria-label="选择项目" class="search-in" style="flex:1;min-width:160px;max-width:520px" id="hubSelect"></select>
-        <button type="button" class="btn pri" id="hubNew">＋ 新建项目</button>
-      </div>
-      <div id="hubSetup" hidden style="margin-top:10px;font-size:13px">先添加两个可独立派工的模型，分别执行和审查。<button class="btn" type="button" id="hubAdd">添加 AI</button></div>
-      <form id="hubForm" hidden>
-        <div class="pairGrid">
-          <label>项目目标<textarea id="hubGoal" rows="3" maxlength="1200" class="search-in" required placeholder="例如，做一个订单统计网页，可以按月份筛选"></textarea></label>
-          <div><label>主管<select id="hubLead" class="search-in" required></select></label>
-          <label>目标文件（可选，空格分隔）<input id="hubFiles" class="search-in" placeholder="留空自动建议，如 src/main.py tests/test_main.py"></label></div>
+    <section class="hub-card" id="hub">
+      <div class="hub-head">
+        <div class="hub-title">
+          <b>让 AI 团队一起做个小项目</b>
+          <span>说一句你想做什么，系统会先给出分工方案，你确认后才开始干活</span>
         </div>
-        <button class="btn ok" id="hubCreate" type="submit">创建项目并生成分工草案</button>
-        <small style="color:var(--sub)">新项目独立保存 · 仅建立待办，未授权启动模型</small>
+        <div class="hub-ctrl">
+          <select aria-label="选择项目" class="search-in" style="margin:0;width:auto;min-width:170px;max-width:340px" id="hubSelect"></select>
+          <button type="button" class="btn pri" id="hubNew">＋ 新建项目</button>
+        </div>
+      </div>
+      <div id="hubSetup" hidden style="margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg-soft);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span>先拉进至少 2 位 AI 助手（一位干活、一位检查），就能开始协作做项目。</span>
+        <button class="btn pri" type="button" id="hubAdd" style="padding:5px 12px;font-size:12.5px">去添加 AI</button>
+      </div>
+      <form id="hubForm" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+        <div class="pairGrid" style="margin:0 0 12px">
+          <label>你想让 AI 做什么？<textarea id="hubGoal" rows="3" maxlength="1200" class="search-in" required placeholder="比如：做一个简单的网页倒计时器，或者帮我写一份活动策划方案"></textarea></label>
+          <div>
+            <label>让谁当负责人？<select id="hubLead" class="search-in" required></select></label>
+            <label>想生成哪些文件？（可不填，AI 自动帮你安排）<input id="hubFiles" class="search-in" placeholder="留空即可自动推荐"></label>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <button class="btn ok" id="hubCreate" type="submit">生成分工方案（不扣额度）</button>
+          <small style="color:var(--sub)">只生成方案草案，等你核对后再开始</small>
+        </div>
       </form>
-      <div role="status" id="hubNotice" style="margin-top:8px;color:var(--sub)"></div>
-      <div id="hubBody" style="overflow-wrap:anywhere"></div>
+      <div role="status" id="hubNotice" style="margin-top:8px;font-size:13px;color:var(--sub)"></div>
+      <div id="hubBody" style="overflow-wrap:anywhere;margin-top:10px"></div>
     </section>
-    <details class="panel" id="pairBox" style="margin-bottom:12px;padding:16px">
-      <summary style="cursor:pointer;font-weight:650">新建协作任务　<small style="color:var(--sub);font-weight:400">选择候选人 → 预览分工 → 加入待办</small></summary>
-      <div class="pairGrid">
-        <label>任务编号<input id="pairId" class="search-in" placeholder="report-01" maxlength="40"></label>
-        <label>交付目标<input id="pairGoal" class="search-in" placeholder="例如，按订单编号去重并汇总" maxlength="4000"></label>
-        <div>执行候选人<div id="pairAuthors" class="pairPool"></div></div>
-        <div>审查候选人<div id="pairReviewers" class="pairPool"></div></div>
-        <label>验收必含文字 · 每行一条<textarea rows="3" id="pairMust" class="search-in" placeholder="订单总数"></textarea></label>
-        <div>前置任务与资料<select id="pairDep" class="search-in"><option value="">无前置任务</option></select>
-          <label><input type="checkbox" id="pairShare" disabled> 把已验收正文提供给执行和审查双方</label>
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri" type="button" id="pairPreview">预览分工</button><button class="btn ok" type="button" id="pairCommit" disabled>确认加入待办</button><small style="color:var(--sub)">仅建任务，不启动模型</small></div>
-      <div id="pairMsg" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px" role="status"></div>
-    </details>
-    <details class="panel" id="wbBuilder" style="margin-bottom:16px;padding:16px">
-      <summary style="cursor:pointer;font-weight:600">搭建工作台 <small style="color:var(--sub);font-weight:400">先预览，再确认创建 · 不自动派工</small></summary>
-      <p style="color:var(--sub);font-size:12.5px;margin:10px 0">让你选中的主管 AI 整理角色、工具、Skill、任务依赖及验收标准，粘贴 JSON 草案。只在你明确确认后，才加入当前工作台的成员和待办。</p>
-      <div style="margin:10px 0"><span id="wbSkillStats" style="font-size:13px">共享 Skill：读取中</span>
-        <label for="wbSkillList" style="font-size:12px;color:var(--sub);margin-left:10px">可选技能</label>
-        <select id="wbSkillList" class="search-in" style="width:min(300px,100%);display:inline-block;margin:5px 0" aria-label="已索引技能"></select>
-      </div>
-      <label for="wbManifest" style="font-size:13px;font-weight:600">工作台配置 JSON</label>
-      <textarea id="wbManifest" class="search-in" rows="9" maxlength="12000" style="width:100%;margin-top:8px;resize:vertical;white-space:pre;font-family:monospace" placeholder="粘贴主管生成的 JSON 草案，或点击通用示例" aria-describedby="wbNotice"></textarea>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-        <button type="button" class="btn soft" id="wbExample">通用示例（模拟）</button>
-        <button type="button" class="btn pri" id="wbPreview">预览工作台</button>
-        <button type="button" class="btn ok" id="wbCreate" disabled style="opacity:.45">确认创建待办</button>
-      </div>
-      <p id="wbNotice" style="font-size:12px;color:var(--sub)">不会安装技能、变更模型预算或启动任务。执行仍需要另行授权。</p>
-      <pre id="wbResult" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:10px;font-size:12px;color:var(--text)"></pre>
-    </details>
-    <div class="panel" style="margin-bottom:16px;padding:16px"><b>协作关系</b> <small style="color:var(--sub)">跟随选中任务 · 点击节点查看回执</small><div id="flowGraph" style="overflow:auto"></div></div>
+
     <div class="tasks-wrap">
       <div class="panel">
-        <input class="search-in" id="search" placeholder="搜索任务…" aria-label="搜索任务">
+        <input class="search-in" id="search" placeholder="搜索任务名称或负责人…" aria-label="搜索任务">
         <div id="taskList"></div>
       </div>
       <div class="panel" id="taskDetail"></div>
     </div>
+
+    <details class="adv-drawer" id="taskAdvDrawer">
+      <summary>高级工具：任务协作图 · 单项派工 · 导入工作台配置</summary>
+      <div class="adv-body">
+        <div class="panel" style="margin-bottom:14px;padding:16px"><b>协作关系图</b> <small style="color:var(--sub)">点击任意卡片可切换查看</small><div id="flowGraph" style="overflow:auto;margin-top:8px"></div></div>
+        <details class="panel" id="pairBox" style="margin-bottom:12px;padding:16px">
+          <summary style="cursor:pointer;font-weight:650">新建单项协作任务 <small style="color:var(--sub);font-weight:400">手动指定干活与检查的 AI</small></summary>
+          <div class="pairGrid">
+            <label>任务名称（英文/数字编号）<input id="pairId" class="search-in" placeholder="report-01" maxlength="40"></label>
+            <label>具体要求<input id="pairGoal" class="search-in" placeholder="例如：把订单数据去重并算出总金额" maxlength="4000"></label>
+            <div>谁来干活<div id="pairAuthors" class="pairPool"></div></div>
+            <div>谁来检查<div id="pairReviewers" class="pairPool"></div></div>
+            <label>验收必须包含的内容（每行一条）<textarea rows="3" id="pairMust" class="search-in" placeholder="订单总数"></textarea></label>
+            <div>接在哪个任务后面（可选）<select id="pairDep" class="search-in"><option value="">无需前置任务</option></select>
+              <label><input type="checkbox" id="pairShare" disabled> 把上一个任务的成果交给他们参考</label>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn pri" type="button" id="pairPreview">预览分工</button><button class="btn ok" type="button" id="pairCommit" disabled>确认加入待办</button><small style="color:var(--sub)">仅加入待办，不扣额度</small></div>
+          <div id="pairMsg" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px" role="status"></div>
+        </details>
+        <details class="panel" id="wbBuilder" style="padding:16px">
+          <summary style="cursor:pointer;font-weight:600">用配置草案搭建工作台 <small style="color:var(--sub);font-weight:400">开发者高级模式（JSON）</small></summary>
+          <p style="color:var(--sub);font-size:12.5px;margin:10px 0">把主管 AI 生成的 JSON 配置粘贴到下面，预览无误后批量创建团队与任务。</p>
+          <div style="margin:10px 0"><span id="wbSkillStats" style="font-size:13px">共享技能：读取中</span>
+            <label for="wbSkillList" style="font-size:12px;color:var(--sub);margin-left:10px">查看已有技能</label>
+            <select id="wbSkillList" class="search-in" style="width:min(300px,100%);display:inline-block;margin:5px 0" aria-label="已索引技能"></select>
+          </div>
+          <label for="wbManifest" style="font-size:13px;font-weight:600">工作台配置（JSON）</label>
+          <textarea id="wbManifest" class="search-in" rows="9" maxlength="12000" style="width:100%;margin-top:8px;resize:vertical;white-space:pre;font-family:monospace" placeholder="粘贴 JSON 配置，或点下方填入示例体验" aria-describedby="wbNotice"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
+            <button type="button" class="btn soft" id="wbExample">填入体验示例</button>
+            <button type="button" class="btn pri" id="wbPreview">检查配置</button>
+            <button type="button" class="btn ok" id="wbCreate" disabled style="opacity:.45">确认创建待办</button>
+          </div>
+          <p id="wbNotice" style="font-size:12px;color:var(--sub)">仅创建待办，不会自动运行或扣费。</p>
+          <pre id="wbResult" role="status" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid var(--line);padding-top:10px;font-size:12px;color:var(--text)"></pre>
+        </details>
+      </div>
+    </details>
   </section>
 
-  <!-- Pane 3: AI 聊天室 -->
+  <!-- Pane 3: AI 群聊 -->
   <section id="pane-chat" class="pane" hidden>
     <div class="chat-wrap">
       <div class="panel">
         <div class="roster-head">
           <h3 id="rosterTitle">群里的 AI</h3>
-          <button class="btn pri" id="toggleAddMember" type="button" style="padding:5px 11px;font-size:12px">+ 添加 AI</button>
+          <button class="btn pri" id="toggleAddMember" type="button" style="padding:5px 12px;font-size:12px">+ 添加 AI</button>
         </div>
         <div class="add-member-box" id="addMemberBox" hidden>
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <b style="font-size:12.5px">添加群聊成员</b>
+            <b style="font-size:12.5px">选择要拉进群的 AI</b>
             <button class="roster-del" id="amCancel" type="button" style="opacity:1">收起</button>
           </div>
           <select id="amTool" aria-label="筛选工具">
             <option value="">全部工具</option><option value="workbuddy">WorkBuddy</option>
             <option value="antigravity">反重力</option><option value="codex">Codex</option>
-            <option value="web">网页工具</option>
+            <option value="web">豆包 / Muse</option>
           </select>
-          <input id="amSearch" type="search" placeholder="搜索型号或名称" aria-label="搜索型号或名称">
-          <input id="amNick" placeholder="选填：给它起个中文称呼（如：导演、文案）" aria-label="中文称呼">
+          <input id="amSearch" type="search" placeholder="输入名字筛选…" aria-label="搜索型号或名称">
+          <input id="amNick" placeholder="给它起个好记的名字（选填，如：文案、策划）" aria-label="中文称呼">
           <div id="amCount" aria-live="polite" style="font-size:12px;color:var(--sub)"></div>
           <div class="pick-list" id="amPickList"></div>
         </div>
@@ -890,50 +1548,50 @@ html[data-theme="light"] .crew-glow{opacity:.28}
       <div class="panel chat-main">
         <div class="chat-top">
           <h3>AI 团队群聊</h3>
-          <span style="font-size:12.5px;color:var(--sub)">像微信群一样直接聊：点 <b>@所有人</b> 点名全员，或点某个 AI 单独提问</span>
+          <span style="font-size:12.5px;color:var(--sub)">点下方 <b>@所有人</b> 全员出主意，或点某位 AI 单独问</span>
         </div>
-        <p id="dotRoomNote" hidden style="font-size:12px;color:var(--sub);padding:8px 12px;margin:0">Dot 为当前个人助手的按需协作席位：消息进入项目待办，不自动调用模型；请在 ChatGPT 的 Dot 对话中让它处理。</p>
+        <p id="dotRoomNote" hidden style="font-size:12px;color:var(--sub);padding:8px 12px;margin:0;background:var(--bg-soft);border-radius:10px">提示：@Dot 后消息会留在这里，切回你的 ChatGPT Dot 对话让它查看即可。</p>
         <div class="chat-stream" id="chatStream"></div>
         <div id="chatComposerWrap">
           <div class="mention-bar" id="mentionBar" style="margin-bottom:9px"></div>
           <div class="chat-composer">
-            <textarea id="chatIn" rows="2" placeholder="在这里输入你想聊的话，按回车发送…"></textarea>
-            <button class="btn pri" id="chatSend" type="button" style="height:46px;padding:0 18px">发送</button>
+            <textarea id="chatIn" rows="2" placeholder="像发微信一样打字，按回车发送…"></textarea>
+            <button class="btn pri" id="chatSend" type="button" style="height:46px;padding:0 20px">发送</button>
           </div>
-          <label style="font-size:12px"><input type="checkbox" id="discussOnce" checked> 自由接话 · 未点名时由一位成员接话，追问最多追加一条，会消耗额度</label>
-          <small>群主原话不加角色指令。WorkBuddy 的群史作为单独附件，Codex 作为历史消息；其他直聊通道仅发本条，不代表已共享历史。Dot 仍走原私人桥接。</small>
-          <div id="roomGate" style="font-size:12px;color:var(--sub);margin-top:6px" role="status"></div>
-          <div class="chat-opts" id="chatWbOpt"  style="margin-top:8px" hidden>
-            <label><input type="checkbox" id="chatPointsChk"> 仅本条允许 WorkBuddy 使用已有积分（可能扣加量包，群发按成员分别计费）</label>
+          <div class="chat-foot-row">
+            <label title="不点名发消息时，自动请一位在线 AI 接话"><input type="checkbox" id="discussOnce" checked> 没点名时自动请一位 AI 接话</label>
+            <span id="roomGate" role="status" style="font-size:12px;color:var(--dim)"></span>
           </div>
-
+          <div class="chat-opts" id="chatWbOpt" style="margin-top:6px" hidden>
+            <label><input type="checkbox" id="chatPointsChk"> 本条允许 WorkBuddy 使用套餐积分回复</label>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Pane 3: 团队记忆 & 换班交接 -->
+  <!-- Pane 4: 团队笔记 -->
   <section id="pane-memory" class="pane" hidden>
     <div class="subbar">
       <div class="chips" id="memTabs">
-        <button class="chip on" data-m="all" type="button">全部经验</button>
+        <button class="chip on" data-m="all" type="button">全部</button>
         <button class="chip" data-m="rule" type="button">长期规矩</button>
-        <button class="chip" data-m="pitfall" type="button">踩坑提醒</button>
+        <button class="chip" data-m="pitfall" type="button">避坑提醒</button>
         <button class="chip" data-m="artifact" type="button">历史成果</button>
-        <button class="chip" data-m="handoff" type="button">换班留言</button>
+        <button class="chip" data-m="handoff" type="button">交接留言</button>
       </div>
-      <input class="search-in" id="mSearch" placeholder="搜索记忆或留言…" style="max-width:240px;margin:0">
+      <input class="search-in" id="mSearch" placeholder="搜索笔记…" style="max-width:240px;margin:0">
     </div>
     <div id="memComposerWrap" class="panel" style="margin-bottom:16px" hidden>
       <div class="form-row" style="margin-top:0">
-        <select id="mKind" style="max-width:160px">
+        <select id="mKind" style="max-width:150px">
           <option value="rule">长期规矩</option>
-          <option value="pitfall">踩坑提醒</option>
+          <option value="pitfall">避坑提醒</option>
           <option value="decision">拍板决定</option>
-          <option value="handoff">换班交接留言</option>
+          <option value="handoff">交接留言</option>
         </select>
-        <input id="mContent" placeholder="记下一条规矩或交接说明，下次派活自动提醒 AI…">
-        <button class="btn" id="mSave" type="button">保存</button>
+        <input id="mContent" placeholder="给 AI 记一条长期规矩或提醒（比如：以后输出都用大白话简体中文）…">
+        <button class="btn pri" id="mSave" type="button">记下来</button>
       </div>
     </div>
     <div class="mgrid" id="memGrid"></div>
@@ -962,20 +1620,20 @@ const SVG={
 };
 
 const NAMES={
-  antigravity:{title:'反重力',mark:'AG',role:'主力工作台'},
-  codex:{title:'Codex',mark:'CX',role:'代码与文件读写'},
-  workbuddy:{title:'WorkBuddy',mark:'WB',role:'本地 CLI 助手'},
-  codebuddy:{title:'CodeBuddy',mark:'CB',role:'本地 CLI 助手'},
-  doubao:{title:'豆包',mark:'豆',role:'后台网页助手'},
-  dsh:{title:'DeepSeek',mark:'DS',role:'本机对话助手'},
-  muse:{title:'Muse',mark:'M',role:'后台网页助手'},
-  dot:{title:'Dot',mark:'●',role:'个人 Dot · 按需协作'},
+  antigravity:{title:'反重力',mark:'反',role:'全能主力助手'},
+  codex:{title:'Codex',mark:'CX',role:'写代码与改文件'},
+  workbuddy:{title:'WorkBuddy',mark:'WB',role:'多模型轻快助手'},
+  codebuddy:{title:'WorkBuddy',mark:'WB',role:'多模型轻快助手'},
+  doubao:{title:'豆包',mark:'豆',role:'中文问答与写作'},
+  dsh:{title:'DeepSeek',mark:'DS',role:'本机深度思考'},
+  muse:{title:'Muse',mark:'M',role:'创意与灵感助手'},
+  dot:{title:'Dot',mark:'●',role:'个人协助伙伴'},
   claude:{title:'Claude',mark:'CL',role:'桌面客户端'},
   gemini:{title:'Gemini',mark:'GM',role:'桌面客户端'},
-  mock:{title:'演练助手',mark:'演',role:'零消耗模拟'},
-  'mock-peer':{title:'复核助手',mark:'核',role:'零消耗复核'},
+  mock:{title:'演练助手',mark:'演',role:'免费模拟演练'},
+  'mock-peer':{title:'复核助手',mark:'核',role:'免费模拟复核'},
   'gpt-supervisor':{title:'前任主管',mark:'主',role:'交接记录'},
-  supervisor:{title:'主管',mark:'主',role:'当前调度'}
+  supervisor:{title:'主管',mark:'主',role:'当前值班'}
 };
 const who=k=>(NAMES[k]?.title)||k;
 
@@ -1029,13 +1687,15 @@ const Motion={
   },
   countUp(el,target,suffix=''){
     if(!el||isNaN(target))return;
-    if(REDUCED||el.dataset.counted==='1'){el.textContent=target+suffix;return;}
+    const dec=String(target).includes('.')?String(target).split('.')[1].length:0;
+    const fmt=v=>dec?v.toFixed(dec)+suffix:Math.round(v)+suffix;
+    if(REDUCED||el.dataset.counted==='1'){el.textContent=fmt(target);return;}
     el.dataset.counted='1';
-    const start=performance.now(),dur=720;
+    const start=performance.now(),dur=780;
     const ease=t=>t===1?1:1-Math.pow(2,-10*t); // outExpo
     const step=now=>{
       const p=Math.min(1,(now-start)/dur);
-      el.textContent=Math.round(target*ease(p))+suffix;
+      el.textContent=fmt(target*ease(p));
       if(p<1)requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -1043,12 +1703,27 @@ const Motion={
   bindSpotlight(){
     if(Motion._spotBound)return;
     Motion._spotBound=true;
+    let activeCard=null;
     document.addEventListener('pointermove',e=>{
       const card=e.target.closest('.spot');
+      if(activeCard&&activeCard!==card){
+        activeCard.style.transform='';
+        activeCard=null;
+      }
       if(!card)return;
       const r=card.getBoundingClientRect();
-      card.style.setProperty('--mx',(e.clientX-r.left)+'px');
-      card.style.setProperty('--my',(e.clientY-r.top)+'px');
+      const x=e.clientX-r.left,y=e.clientY-r.top;
+      card.style.setProperty('--mx',x+'px');
+      card.style.setProperty('--my',y+'px');
+      if(!REDUCED&&card.classList.contains('qcard')&&!e.target.closest('input,select,textarea,button,details')){
+        const rx=((y/r.height)-.5)*-4.2;
+        const ry=((x/r.width)-.5)*4.2;
+        card.style.transform=`perspective(900px) translateY(-4px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+        activeCard=card;
+      }
+    },{passive:true});
+    document.addEventListener('pointerleave',()=>{
+      if(activeCard){activeCard.style.transform='';activeCard=null;}
     },{passive:true});
   },
   _done:{},
@@ -1074,6 +1749,27 @@ function switchTab(t){
   Motion.stagger($('#pane-'+t),'.qcard,.titem,.mcard,.fstep',true);
 }
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+document.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>switchTab(b.dataset.jump));
+function syncGuide(){
+  const hide=localStorage.getItem('ac_guide_hidden')==='1';
+  if($('#quickGuide'))$('#quickGuide').hidden=hide;
+  if($('#showGuideBtn'))$('#showGuideBtn').hidden=!hide;
+}
+if($('#guideClose'))$('#guideClose').onclick=()=>{localStorage.setItem('ac_guide_hidden','1');syncGuide();};
+if($('#showGuideBtn'))$('#showGuideBtn').onclick=()=>{localStorage.removeItem('ac_guide_hidden');syncGuide();};
+syncGuide();
+let openGuardTools=new Set();
+if($('#refreshQuotaBtn'))$('#refreshQuotaBtn').onclick=async()=>{
+  const b=$('#refreshQuotaBtn'),lbl=$('#refreshQuotaLbl');
+  if(b.disabled)return;
+  b.disabled=true;b.classList.add('is-spinning');if(lbl)lbl.textContent='刷新中…';
+  try{
+    await postAction({action:'refresh_quotas'});
+    toast('额度已刷新');
+    if(window.crewCelebrate)window.crewCelebrate();
+  }catch{toast('刷新失败，请稍后重试');}
+  finally{b.disabled=false;b.classList.remove('is-spinning');if(lbl)lbl.textContent='刷新额度';}
+};
 window.addEventListener('resize',syncPill,{passive:true});
 requestAnimationFrame(syncPill);
 
@@ -1173,7 +1869,7 @@ function modelList(key,q,jobs){
       const g=q?.model_groups?.[third?'3p':'gemini'];
       if(!/^(gemini-|claude-)/.test(id)||id.includes('orchestrator'))reason='暂未开放';
       else if(!g||g.state==='unknown')reason='该组额度待核验';
-      else if(g.state==='low')reason='该组额度触发保护线';
+      else if(g.state==='low')reason=g.reason||'该组额度暂停';
       else if(data.governance?.launch_gate?.blocked)reason='该组额度通过 · 后台任务暂停';
     }else if(key==='codex') {
       reason=q?.tier==='billing_paused'?'付费防误扣':q?.tier==='reserved'?'仅核实的反重力预留调用':q?.tier==='unknown'?'额度待核验':q?.paused?'额度保护':data.governance?.launch_gate?.blocked?'额度通过 · 后台任务暂停':q?.kind==='metered'?'单任务指定':'额度待核验';
@@ -1186,20 +1882,40 @@ function modelList(key,q,jobs){
 }
 function renderQuotaPane(){
   const {tools={},quotas={},governance:gov={},jobs=[],policy:p={}}=data;
-  $('#shieldText').textContent=gov.launch_gate?.blocked?'后台任务暂停 · 群聊另行判断':`今日已调度 ${p.today??0} 次 · 费用以服务商为准`;
+  $('#shieldText').textContent=gov.launch_gate?.blocked?'费用保护中':'费用保护中 · 今日 '+String(p.today??0)+' 次';
 
-  // Top Governance Cockpit: Supervisor, Active Executor, System State, Codex 5h Tier
-  const supTitle=gov.supervisor&&gov.supervisor!=='未知'?who(gov.supervisor.toLowerCase()):'未知';
+  const order=['antigravity','codex','workbuddy','doubao','dsh','muse'];
+  let totalTools=0,readyTools=0,needLoginCount=0;
+  for(const key of order){
+    const t=tools[key]||(key==='workbuddy'?tools.codebuddy:null);
+    const q=quotas[key];
+    if((!t&&!q)||(!t?.adapter&&!t?.desktop&&!q))continue;
+    totalTools++;
+    if((q?.kind==='doubao_cli'&&q.auth_state==='login')||q?.kind==='web_login')needLoginCount++;
+    else if(!q?.paused&&q?.kind!=='unknown')readyTools++;
+  }
+  const supTitle=gov.supervisor&&gov.supervisor!=='未知'?who(gov.supervisor.toLowerCase()):'本机主管';
+  const heroTitle=needLoginCount
+    ?`${readyTools} / ${totalTools} 位 AI 已就绪 · 有 ${needLoginCount} 位待扫码登录`
+    :`主力与免费助手均在线（${readyTools} / ${totalTools}），随时可以开干`;
+  const heroSub=`当前值班主管：${supTitle} · 直接在「AI 群聊」@它们对话，或在「一起干活」自动分工协作`;
+  $('#summaryItems').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="hero-bolt">${SVG.bolt}</div>
+      <div class="sum-hero-text"><b>${esc(heroTitle)}</b><span>${esc(heroSub)}</span></div>
+    </div>`;
+
+  // Populate collapsible advanced governance details (kept intact for power users)
   const activeList=gov.active_executors||[];
   const execText=activeList.length?activeList.map(x=>who(x)).join('、'):'空闲待命';
-  const execSub=activeList.length?'正在执行任务或思考回复':(gov.last_executor&&gov.last_executor!=='未知'?`最近执行者：${who(gov.last_executor)}`:'最近执行者：未知');
+  const execSub=activeList.length?'正在处理任务或回复':(gov.last_executor&&gov.last_executor!=='未知'?`最近执行：${who(gov.last_executor)}`:'暂无最近记录');
   const sysLbl=gov.system_state||'未知';
   const cxLbl=gov.codex_state||'未知';
   $('#govGrid').innerHTML=`
     <div class="gov-card">
       <small>当前主管</small>
-      <b>${esc(supTitle)} <span class="tag ${gov.handoff_busy?'info':'neutral'}" style="font-size:11px">${gov.handoff_busy?'持有写入锁':esc(gov.handoff_status||'待命')}</span></b>
-      <span class="gov-note">共享中心同步：${esc(gov.handoff_updated||'未知')}</span>
+      <b>${esc(supTitle)} <span class="tag ${gov.handoff_busy?'info':'neutral'}" style="font-size:11px">${gov.handoff_busy?'工作中':esc(gov.handoff_status||'待命')}</span></b>
+      <span class="gov-note">同步时间：${esc(gov.handoff_updated||'未知')}</span>
     </div>
     <div class="gov-card">
       <small>当前执行者</small>
@@ -1207,38 +1923,56 @@ function renderQuotaPane(){
       <span class="gov-note">${esc(execSub)}</span>
     </div>
     <div class="gov-card">
-      <small>全局调度状态</small>
+      <small>后台自动任务授权</small>
       <b><span class="tag ${stateTagClass(sysLbl)}">${esc(sysLbl)}</span></b>
-      <span class="gov-note">后台任务授权：上限 ${esc(p.allowed===-1?'不限':p.allowed??'未知')} / 已使用 ${esc(p.used??'未知')}。Codex/反重力接力：${esc(gov.relay_state||'未知')}。各工具额度独立。</span>
+      <span class="gov-note">上限 ${esc(p.allowed===-1?'不限':p.allowed??'未知')} 次 · 已用 ${esc(p.used??'未知')} 次</span>
     </div>
     <div class="gov-card">
-      <small>Codex 保护档位</small>
+      <small>Codex 保护状态</small>
       <b><span class="tag ${stateTagClass(cxLbl)}">${esc(cxLbl)}</span></b>
       <span class="gov-note">${esc(gov.codex_reason||'未知')}</span>
     </div>`;
 
-  // Smart recommendation banner
   const cx=quotas.codex;
-  let recTitle='双向自动交接与额度保护运行中';
-  let recSub='按工具、模型组及调用渠道独立核验。普通网页文字不适用 Codex/Gemini 百分比保护；实际余量及费用未经核实则标记未知。';
+  let recTitle='多助手额度独立保护中';
+  let recSub='每个工具单独核对免费额度与付费保护，不会擅自花钱或扣加量包。';
   if(cx&&cx.tier==='reserved'){
-    recTitle='Codex 处于 2%~7% 预留额度区';
-    recSub='Codex 自主开发已自动暂停；仅允许经系统内核进程核实的反重力主管发起小型检查、审查与返工任务。';
+    recTitle='Codex 已进入预留省电区（2%~7%）';
+    recSub='已暂停 Codex 自主干活，仅保留给反重力主管做小型检查与复核。';
   }else if(cx&&cx.tier==='hard_stop'){
-    recTitle='Codex 5小时额度 ≤2% 硬止损已锁定';
-    recSub='禁止一切新的 Codex 调用（含重试、审查与返工）。其他工具与模型组独立核验，不代表它们同步暂停，也不宣称已完成接管。';
+    recTitle='Codex 近期额度已到止损线（≤2%）';
+    recSub='已自动暂停 Codex 等待恢复，其他可用助手不受影响。';
   }else if(cx&&cx.tier==='billing_paused'){
-    recTitle='Codex 保护性暂停（检测到账户余额 / 防误扣锁死）';
-    recSub=cx.status_text||'未确认免扣付费余额前，系统已自动阻断 Codex 调用，日常任务由反重力、WorkBuddy、豆包或 Muse 执行。';
+    recTitle='Codex 已开启防误扣保护';
+    recSub='检测到账号内有余额，为防误扣已暂停自动派工，日常可先用反重力、WorkBuddy、豆包或 Muse。';
   }
-  if(gov.launch_gate?.blocked)recSub+=' 后台任务启动已达上限，群聊按各自通道单独核验。';
-  if(data?.doubao_work_enabled)recSub+=' 豆包已切换官方工作 CLI，登录/计费未核验时置灰，禁止普通网页回退。';
   $('#adviceBar').innerHTML=
     `<div class="advice-main"><div class="advice-ring">${SVG.bolt}</div><div class="advice-text"><b>${esc(recTitle)}</b><span>${esc(recSub)}</span></div></div>`;
 
-  // Build ordered primary AI cards (merge codebuddy into workbuddy so user doesn't see duplicate twins!)
-  const order=['antigravity','codex','workbuddy','doubao','dsh','muse'];
+  // Build clean, jargon-free AI assistant cards (skip full DOM rebuild when unchanged so hover/3D tilt/animations stay 60fps!)
   const grid=$('#quotaGrid'),saved={};
+  const guardEditing=grid.contains(document.activeElement)&&!!document.activeElement.closest('.guard-box');
+  if(guardEditing)return;
+  const roomMembers=visibleMembers();
+  const quotaSig=JSON.stringify({
+    q:quotas,
+    t:Object.fromEntries(order.map(k=>[k,!!(tools[k]?.adapter||tools[k]?.desktop)])),
+    d:order.map(k=>jobs.filter(j=>(j.agent===k||(k==='workbuddy'&&j.agent==='codebuddy'))&&j.state==='accepted').length),
+    m:roomMembers.map(m=>m.name+':'+m.tool),
+    cat:data.catalog||{},
+    i:!!data.interactive,
+    dw:!!data.doubao_work_enabled,
+    gb:!!gov.launch_gate?.blocked
+  });
+  if(renderQuotaPane._sig===quotaSig&&grid.children.length){
+    grid.querySelectorAll('[data-reset]').forEach(el=>{
+      const ts=Number(el.dataset.reset||0);
+      if(ts)el.textContent=countdown(ts);
+    });
+    return;
+  }
+  renderQuotaPane._sig=quotaSig;
+  grid.querySelectorAll('.guard-box[data-tool]').forEach(el=>{if(el.open)openGuardTools.add(el.dataset.tool);else openGuardTools.delete(el.dataset.tool);});
   grid.querySelectorAll('.models[data-tool]').forEach(el=>{saved[el.dataset.tool]=el.querySelector('section').scrollTop;if(el.open)openModels.add(el.dataset.tool);else openModels.delete(el.dataset.tool)});
   const cards=[];
   for(const key of order){
@@ -1246,101 +1980,157 @@ function renderQuotaPane(){
     const q=quotas[key];
     if(!t&&!q)continue;
     if(!t?.adapter&&!t?.desktop&&!q)continue;
-    const meta=key==='doubao'&&data?.doubao_work_enabled?{title:'豆包工作',mark:'豆',role:'官方 CLI · 非网页'}:NAMES[key]||{title:key,mark:key.slice(0,2).toUpperCase(),role:'助手'};
+    const meta=key==='doubao'&&data?.doubao_work_enabled?{title:'豆包',mark:'豆',role:'中文问答与写作'}:NAMES[key]||{title:key,mark:key.slice(0,2).toUpperCase(),role:'AI 助手'};
     const doneNum=jobs.filter(j=>(j.agent===key||(key==='workbuddy'&&j.agent==='codebuddy'))&&j.state==='accepted').length;
+    const sampleMem=roomMembers.find(m=>m.tool===key||(key==='workbuddy'&&m.tool==='codebuddy'));
+
+    const renderGuardBox=(toolKey,gp,hint)=>{
+      if(!data.interactive)return '';
+      const v5=gp?.min_5h??0,vw=gp?.min_weekly??0;
+      const hasG=v5>0||vw>0;
+      const gLbl=hasG?`5小时≤${v5}% · 周≤${vw}%`:'关闭（用完才停）';
+      return `<details class="guard-box" data-tool="${esc(toolKey)}" ${openGuardTools.has(toolKey)?'open':''}>
+        <summary><span>保护线：<b>${esc(gLbl)}</b></span><span style="color:var(--accent);font-size:12px">设置</span></summary>
+        <div class="guard-form">
+          <label class="guard-row"><span>5 小时额度低于（0 表示不限）</span><span><input type="number" class="guard-5h" min="0" max="95" step="1" value="${v5}"> %</span></label>
+          <label class="guard-row"><span>本周额度低于（0 表示不限）</span><span><input type="number" class="guard-wk" min="0" max="95" step="1" value="${vw}"> %</span></label>
+          <div class="guard-actions">
+            <button type="button" class="btn pri guard-save" data-tool="${esc(toolKey)}" style="padding:4px 12px;font-size:12px">保存设置</button>
+            ${hasG?`<button type="button" class="btn soft guard-off" data-tool="${esc(toolKey)}" style="padding:4px 10px;font-size:12px">关闭保护线</button>`:''}
+            <span style="color:var(--dim);font-size:11.5px">${esc(hint)}</span>
+          </div>
+        </div>
+      </details>`;
+    };
 
     let badge='',body='',actionBtn='';
     if(q?.kind==='metered'){
-      const lbl=q.state_label||(q.paused?'保护性暂停':'正常运行');
-      badge=`<span class="tag ${stateTagClass(lbl)}">${esc(lbl)}</span>`;
+      const okNow=q.tier==='normal';
+      const lbl=okNow?'可直接使用':q.tier==='reserved'?'仅限小任务':q.tier==='billing_paused'?'已防误扣暂停':'等待额度恢复';
+      badge=`<span class="tag ${okNow?'ok':q.tier==='reserved'?'info':'warn'}">${esc(lbl)}</span>`;
       body=`<div class="meters">
         <div class="meter-row">
-          <div class="meter-label"><span>5 小时窗口剩余（7%预留 / 2%止损）</span><b>${q.five_hour!=null?q.five_hour+'%':'未知'}</b></div>
+          <div class="meter-label"><span>近期可用（5小时）</span><b>${q.five_hour!=null?q.five_hour+'%':'未知'}</b></div>
           <div class="meter-track"><div class="meter-fill ${barClass(q.five_hour??0)}" data-w="${q.five_hour??0}%"></div></div>
-          <div class="meter-sub"><span data-reset="${q.five_hour_reset||0}">${esc(countdown(q.five_hour_reset))}</span><span>${esc(q.plan||'未知')}</span></div>
+          <div class="meter-sub"><span data-reset="${q.five_hour_reset||0}">${esc(countdown(q.five_hour_reset))}</span><span>${q.paid_locked?'已锁住余额防误扣':esc(q.plan||'')}</span></div>
         </div>
         <div class="meter-row">
-          <div class="meter-label"><span>本周剩余额度（15%保护线）</span><b>${q.weekly!=null?q.weekly+'%':'未知'}</b></div>
+          <div class="meter-label"><span>本周可用</span><b>${q.weekly!=null?q.weekly+'%':'未知'}</b></div>
           <div class="meter-track"><div class="meter-fill ${barClass(q.weekly??0)}" data-w="${q.weekly??0}%"></div></div>
-          <div class="meter-sub"><span data-reset="${q.weekly_reset||0}">${esc(countdown(q.weekly_reset))}</span><span>${esc(q.credits_summary||'未知')}</span></div>
+          <div class="meter-sub"><span data-reset="${q.weekly_reset||0}">${esc(countdown(q.weekly_reset))}</span><span></span></div>
         </div>
-      </div>`;
+      </div>${renderGuardBox('codex',q.guard_policy||{min_5h:7,min_weekly:15},'仅控免费套餐，付费余额始终锁死')}`;
     }else if(q?.kind==='metered_dual'){
-      const lbl=q.state_label||(q.paused?'等待恢复':'正常运行');
-      badge=`<span class="tag ${stateTagClass(lbl)}">${esc(lbl)}</span>`;
+      const gemG=q.model_groups?.gemini||{};
+      const gemOk=gemG.state==='normal';
+      const pausedLbl=(gemG.five_hour===0||gemG.weekly===0)?'额度已用完':'低于自设保护线';
+      badge=`<span class="tag ${gemOk?'ok':'warn'}">${gemOk?'可直接使用':pausedLbl}</span>`;
       body=`<div class="meters">
         <div class="meter-row">
-          <div class="meter-label"><span>Gemini 5 小时窗口剩余 · ${esc(q.model_groups?.gemini?.state==='normal'?'额度通过':q.model_groups?.gemini?.state==='low'?'该组保护':'未知')}</span><b>${q.five_hour!=null?q.five_hour+'%':'未知'}</b></div>
+          <div class="meter-label"><span>主力模型 · 近期可用（5小时）</span><b>${q.five_hour!=null?q.five_hour+'%':'未知'}</b></div>
           <div class="meter-track"><div class="meter-fill ${barClass(q.five_hour??0)}" data-w="${q.five_hour??0}%"></div></div>
-          <div class="meter-sub"><span data-reset="${q.five_hour_reset||0}">${esc(countdown(q.five_hour_reset))}</span><span>本轮主管</span></div>
+          <div class="meter-sub"><span data-reset="${q.five_hour_reset||0}">${esc(countdown(q.five_hour_reset))}</span><span>当前值班主力</span></div>
         </div>
         <div class="meter-row">
-          <div class="meter-label"><span>Gemini 本周剩余</span><b>${q.weekly!=null?q.weekly+'%':'未知'}</b></div>
+          <div class="meter-label"><span>主力模型 · 本周可用</span><b>${q.weekly!=null?q.weekly+'%':'未知'}</b></div>
           <div class="meter-track"><div class="meter-fill ${barClass(q.weekly??0)}" data-w="${q.weekly??0}%"></div></div>
-          <div class="meter-sub"><span data-reset="${q.weekly_reset||0}">${esc(countdown(q.weekly_reset))}</span><span>禁扣 G1 付费积分</span></div>
+          <div class="meter-sub"><span data-reset="${q.weekly_reset||0}">${esc(countdown(q.weekly_reset))}</span><span>不扣额外付费积分</span></div>
         </div>
-        <div class="meter-row">
-          <div class="meter-label"><span>Claude/第三方组 5h / 本周 · ${esc(q.model_groups?.['3p']?.state==='normal'?'额度通过':q.model_groups?.['3p']?.state==='low'?'该组保护':'未知')}</span><b>${q.claude_5h!=null?q.claude_5h+'%':'未知'} · ${q.claude_weekly!=null?q.claude_weekly+'%':'未知'}</b></div>
-          <div class="meter-sub"><span>5h ${esc(countdown(q.claude_5h_reset))}</span><span>周 ${esc(countdown(q.claude_weekly_reset))}</span></div>
-        </div>
-      </div>`;
+        ${q.claude_weekly!=null?`<div class="meter-sub" style="padding-top:2px"><span>第三方扩展模型本周剩余：${q.claude_weekly}%</span><span>${q.claude_weekly<=0?'已自动暂停':'可用'}</span></div>`:''}
+      </div>${renderGuardBox('antigravity',q.guard_policy||{min_5h:0,min_weekly:0},'仅暂停免费调用，仍禁止付费回退')}`;
     }else if(q?.kind==='unknown'){
-      badge='<span class="tag err">保护性暂停</span>';
-      body=`<div class="free-box"><div><b>额度或计费状态：未知</b><span>${esc(q?.status_text||'未读取到有效数据，已默认暂停真实调用')}</span></div></div>`;
+      badge='<span class="tag warn">暂未连上</span>';
+      body=`<div class="qplain"><b>暂时没读到额度</b>先暂停使用，确认客户端已登录后点刷新即可。</div>`;
     }else if(q?.kind==='supervisor'){
-      badge='<span class="tag info">当前主管</span>';
-      body=`<div class="free-box"><div><b>正在当前聊天窗口值班（CLI 额度：未知）</b><span>直接跟它说话，由它拆解并指挥其他助手</span></div></div>`;
+      badge='<span class="tag info">正在值班</span>';
+      body=`<div class="qplain"><b>正在当前窗口帮你协调工作</b>直接跟它提需求，由它拆解并安排其他助手。</div>`;
     }else if(q?.kind==='points'){
-      badge='<span class="tag warn">按次核验</span>';
-      body=`<div class="free-box"><div><b>积分余量：未知</b><span>客户端未提供套餐和加量包分账控制</span></div></div>`;
-      actionBtn=`<span>由主管自动派活</span>`;
+      badge='<span class="tag ok">已接入</span>';
+      body=`<div class="qplain"><b>支持多种国产模型，按次确认使用</b>不提供实时余量百分比；系统默认防止乱扣额外积分。</div>`;
     }else if(q?.kind==='doubao_cli'){
-      badge=q.paused?'<span class="tag warn">待核验 / 保护暂停</span>':'<span class="tag ok">可用</span>';
-      body=`<div class="free-box"><div><b>官方豆包工作 CLI · 不使用 CDP</b><span>${esc(q.status_text||'状态未知')}</span></div></div>`;
-      actionBtn=q.auth_state==='login'&&data.interactive?'<button type="button" class="btn soft bind-cdp" data-target="doubao" data-title="豆包工作">扫码登录</button>':q.dispatch_authorized&&!q.billing_safe?'<span>已授权现有点数 · 余量未知</span>':'<span>不自动充值或加购</span>';
+      const isLogin=q.auth_state==='login';
+      const isOff=q.auth_state==='offline';
+      const isOk=!q.paused;
+      badge=isOk?'<span class="tag ok">可直接使用</span>':isLogin?'<span class="tag warn">待扫码登录</span>':'<span class="tag neutral">暂未安装</span>';
+      body=isOk
+        ?`<div class="qplain"><b>已登录官方豆包，可以直接对话和干活</b>免费/现有点数使用，系统不会自动充值或加购。</div>`
+        :isLogin
+        ?`<div class="qplain"><b>点右下角「扫码登录」，手机扫一下就能直接用</b>登录一次长期有效，不用自己找命令行。</div>`
+        :isOff
+        ?`<div class="qplain"><b>还没检测到豆包官方命令行</b>安装完成后，点这里即可直接弹出二维码登录。</div>`
+        :`<div class="qplain"><b>${esc(q.status_text||'状态核对中')}</b></div>`;
+      if(isLogin&&data.interactive){
+        actionBtn=`<button type="button" class="btn pri bind-cdp" data-target="doubao" data-title="豆包" style="padding:6px 14px;font-size:12.5px">扫码登录</button>`;
+      }
     }else if(q?.kind==='web_login'||q?.kind==='web_ready'){
       const ready=q.kind==='web_ready';
-      badge=ready?'<span class="tag ok">网页已绑定</span>':'<span class="tag warn">后台通道未绑定</span>';
-      body=`<div class="free-box"><div><b>${ready?'普通网页文字路线 · 平台余量未知':'需绑定默认浏览器通道'}</b><span>${ready?'曾绑定不等于实时登录或计费证明；不适用 Codex/Gemini 百分比保护。仅普通文字，不含额外收费、生图或视频功能。':'点右侧绑定网页并完成登录，之后直接 @ 对话'}</span></div></div>`;
+      badge=ready?'<span class="tag ok">已登录可用</span>':'<span class="tag warn">待登录</span>';
+      body=ready
+        ?`<div class="qplain"><b>已连接后台网页通道</b>可以直接在群里 @它 聊天或参与文字协作。</div>`
+        :`<div class="qplain"><b>点右下角按钮登录一次即可长期使用</b>系统会打开独立小窗，登完关掉就能后台运行。</div>`;
       actionBtn=ready
-        ?`<button class="btn soft bind-cdp" data-target="${esc(key)}" data-title="${esc(meta.title)}" type="button" style="padding:4px 10px;font-size:12px">重新核验</button>`
-        :`<button class="btn soft bind-cdp" data-target="${esc(key)}" data-title="${esc(meta.title)}" type="button" style="padding:5px 11px;font-size:12px">绑定后台通道</button>`;
+        ?`<button class="btn soft bind-cdp" data-target="${esc(key)}" data-title="${esc(meta.title)}" type="button" style="padding:5px 11px;font-size:12px">检查登录</button>`
+        :`<button class="btn pri bind-cdp" data-target="${esc(key)}" data-title="${esc(meta.title)}" type="button" style="padding:6px 14px;font-size:12.5px">去登录</button>`;
     }else{
-      badge='<span class="tag ok">已接入</span>';
-      body=`<div class="free-box"><div><b>本机后台通道就绪</b><span>${esc(q?.status_text||'可随时由主管按需调动')}</span></div></div>`;
+      badge='<span class="tag ok">已就绪</span>';
+      body=`<div class="qplain"><b>本机通道已连接</b>可以直接在群聊或项目中使用。</div>`;
     }
 
-    if(gov.launch_gate?.blocked)body+='<p class="models">后台任务暂停，群聊单独判断。需用户明确配置启动上限后，仍逐次检查工具权限与费用。</p>';
-    const proofs=Object.values(data.provider_validation||{}).filter(v=>v.tool===key);
-    if(proofs.length){
-      const ok=proofs.filter(v=>v.result==='matched').length;
-      body+=`<p class="models">本机真实隔离连通验证：${ok}/${proofs.length} 通过（非剩余额度证明）</p>`;
+    if(!actionBtn&&sampleMem&&!q?.paused&&q?.kind!=='unknown'){
+      actionBtn=`<button class="btn soft jump-chat-at" data-at="${esc(memberMention(sampleMem))}" type="button" style="padding:5px 12px;font-size:12px">去群里 @它</button>`;
     }
+
     body+=modelList(key,q,jobs);
     cards.push(`<div class="qcard spot">
+      <i class="cbr tl" aria-hidden="true"></i><i class="cbr br" aria-hidden="true"></i>
       <div>
         <div class="qhead">
-          <div class="qtitle"><div class="qavatar">${esc(meta.mark)}</div><div class="qname"><b>${esc(meta.title)}</b><small>${esc(meta.role)}</small></div></div>
+          <div class="qtitle"><div class="qavatar ${esc(key)}">${esc(meta.mark)}</div><div class="qname"><b>${esc(meta.title)}</b><small>${esc(meta.role)}</small></div></div>
           ${badge}
         </div>
-        <div style="margin-top:16px">${body}</div>
+        <div style="margin-top:14px">${body}</div>
       </div>
-      <div class="qfoot"><span>已完成 ${doneNum} 项任务</span>${actionBtn||'<span>自动省额度保护</span>'}</div>
+      <div class="qfoot"><span>${doneNum?`已帮你完成 ${doneNum} 项任务`:'随时待命'}</span>${actionBtn||'<span>防误扣保护中</span>'}</div>
     </div>`);
   }
   grid.innerHTML=cards.join('');
   grid.querySelectorAll('.models[data-tool]').forEach(el=>el.querySelector('section').scrollTop=saved[el.dataset.tool]||0);
+  grid.querySelectorAll('.jump-chat-at').forEach(b=>b.onclick=()=>{switchTab('chat');insertMention(b.dataset.at);});
+  grid.querySelectorAll('.guard-box[data-tool]').forEach(gBox=>{
+    const tk=gBox.dataset.tool;
+    gBox.ontoggle=()=>{if(gBox.open)openGuardTools.add(tk);else openGuardTools.delete(tk);};
+    const gSave=gBox.querySelector('.guard-save');
+    if(gSave)gSave.onclick=async()=>{
+      const v5=Math.max(0,Math.min(95,parseInt(gBox.querySelector('.guard-5h')?.value||'0',10)||0));
+      const vw=Math.max(0,Math.min(95,parseInt(gBox.querySelector('.guard-wk')?.value||'0',10)||0));
+      gSave.disabled=true;
+      try{
+        openGuardTools.delete(tk);
+        await postAction({action:'set_quota_guard',tool:tk,min_5h:v5,min_weekly:vw});
+        toast(v5||vw?`已保存保护线（5h≤${v5}% / 周≤${vw}%）`:'已关闭提前保护线（用完才停）');
+      }finally{gSave.disabled=false;}
+    };
+    const gOff=gBox.querySelector('.guard-off');
+    if(gOff)gOff.onclick=async()=>{
+      gOff.disabled=true;
+      try{
+        openGuardTools.delete(tk);
+        await postAction({action:'set_quota_guard',tool:tk,min_5h:0,min_weekly:0});
+        toast('已关闭提前保护线（用完才停）');
+      }finally{gOff.disabled=false;}
+    };
+  });
 
-  // Render Automatic Handoff & Protection History
+  // Render Automatic Handoff & Protection History (inside collapsible advanced drawer)
   const hList=gov.auto_handoffs||[];
   $('#handoffPanel').innerHTML=`
     <div class="handoff-head">
-      <div><b>自动交接与额度保护记录</b> <small style="color:var(--sub);margin-left:6px">双向额度接力、预留区保护与暂停原因追踪</small></div>
-      <span class="tag neutral">${hList.length} 条记录</span>
+      <div><b>自动交接与保护记录</b> <small style="color:var(--sub);margin-left:6px">额度切换与暂停原因追踪</small></div>
+      <span class="tag neutral">${hList.length} 条</span>
     </div>
     <div class="handoff-list">${hList.length?hList.map(r=>{
       const tm=r.ts?new Date(r.ts*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'未知时间';
-      const kindLbl=r.kind==='paused'?'保护暂停':r.kind==='snapshot'?'自动交接快照':r.kind==='reassigned'?'自动改派':'交接记录';
+      const kindLbl=r.kind==='paused'?'保护暂停':r.kind==='snapshot'?'自动交接':r.kind==='reassigned'?'自动转交':'交接记录';
       const cls=r.kind==='paused'?'warn':'info';
       return `<div class="handoff-row">
         <div style="min-width:0">
@@ -1348,13 +2138,12 @@ function renderQuotaPane(){
             <span class="tag ${cls}" style="font-size:11px;padding:1px 8px">${esc(kindLbl)}</span>
             <b>${esc(r.direction||'系统保护')}</b>
             ${r.task?`<code style="font-size:12px;color:var(--accent)">#${esc(r.task)}</code>`:''}
-            ${r.todos?`<span style="font-size:11.5px;color:var(--sub)">已保存待办 ${r.todos} 项 / 文件 ${r.files} 个</span>`:''}
           </div>
           <div style="color:var(--sub);font-size:12.5px;overflow-wrap:anywhere">${esc(r.reason||'未知原因')}</div>
         </div>
         <time>${esc(tm)}</time>
       </div>`;
-    }).join(''):'<div style="color:var(--dim);font-size:13px;padding:8px 2px">当前暂无触发自动额度交接记录；当任一主力额度触及保护线时，将自动保存进度并在此记录交接原因。</div>'}</div>`;
+    }).join(''):'<div style="color:var(--dim);font-size:13px;padding:6px 2px">暂无自动交接记录。</div>'}</div>`;
 
   // Animate meter fills, countUp numbers, and stagger cards ONLY on initial mount
   if(!renderQuotaPane._done){
@@ -1363,7 +2152,7 @@ function renderQuotaPane(){
     requestAnimationFrame(()=>{
       document.querySelectorAll('.meter-fill[data-w]').forEach(el=>{el.style.width=el.dataset.w});
       document.querySelectorAll('.meter-label b').forEach(el=>{
-        const m=el.textContent.trim().match(/^(\d+)%$/);
+        const m=el.textContent.trim().match(/^(\d+(?:\.\d+)?)%$/);
         if(m)Motion.countUp(el,Number(m[1]),'%');
       });
     });
@@ -1543,7 +2332,7 @@ function renderTasksPane(){
     return;
   }
   const st=STATES[cur.state]||{label:cur.state,cls:'neutral',step:1};
-  const labels=['派发','执行与沟通','检查','完成'];
+  const labels=['接单','制作中','检查中','已完成'];
   const isAlert=['waiting','failed','timeout','interrupted'].includes(cur.state);
   const track='<div class="track">'+labels.map((lb,i)=>{
     const n=i+1;
@@ -1599,12 +2388,12 @@ function renderTasksPane(){
     }
   }
 
-  const metaStrip=`<div class="meta-strip">
-    <div class="meta-cell"><small>调用性质</small><b>${modeBadge(cur.execution_mode)}</b></div>
+  const metaStrip=`<details class="detail-meta-fold"><summary>查看技术细节（调度来源 · 模型 · 校验编号）</summary><div class="meta-strip">
+    <div class="meta-cell"><small>运行方式</small><b>${modeBadge(cur.execution_mode)}</b></div>
     <div class="meta-cell"><small>调度来源</small><b>${esc(formatCaller(cur.caller_source,cur.verified_antigravity))}</b></div>
-    <div class="meta-cell"><small>执行者与使用模型</small><b>${esc(who(cur.agent))} · ${esc(cur.used_model||'未知')}</b></div>
-    <div class="meta-cell"><small>任务编号与校验</small><b>#${esc(cur.id)}${cur.hash?' · 已验哈希':''}</b></div>
-  </div>`;
+    <div class="meta-cell"><small>使用模型</small><b>${esc(who(cur.agent))} · ${esc(cur.used_model||'未知')}</b></div>
+    <div class="meta-cell"><small>编号与防篡改校验</small><b>#${esc(cur.id)}${cur.hash?' · 已验哈希':''}</b></div>
+  </div></details>`;
 
   let controls='';
   if(data.interactive){
@@ -1869,8 +2658,7 @@ function renderChatPane(){
   $('#dotRoomNote').hidden=!data.chat?.dot?.registered||!rawMembers.some(m=>m.tool==='dot');
   $('#chatComposerWrap').hidden=!data.interactive;
   const stopped=!data.included_chat && !!data.governance?.launch_gate?.blocked;
-  $('#roomGate').textContent=data.included_chat?'@成员 直接对话 · @所有人 分别发给各成员 · Codex 按余量检查 · Dot 按需接收':stopped?'后台任务暂停，群聊按独立通道核验':'@成员 直接对话';
-  if(data.wb_direct)$('#roomGate').textContent='WorkBuddy 直接调用，可能消耗积分 · @所有人 按成员分别调用 · Dot 按需接收';
+  $('#roomGate').textContent=stopped?'后台任务已暂停 · 群聊仍可直接问':data.wb_direct?'点击下方名字或直接发消息':'点名 @AI 单独问，或 @所有人 全员回答';
   for(const box of [$('#chatPointsChk')]){
     box.disabled=stopped;
     if(stopped)box.checked=false;
@@ -1878,7 +2666,7 @@ function renderChatPane(){
   $('#chatWbOpt').hidden=data.wb_direct||(data.included_chat&&!data.wb_confirm_once)||!rawMembers.some(m=>m.tool==='workbuddy'||m.tool==='codebuddy');
   if(!$('#addMemberBox').hidden)renderPickList();
 
-  // Render clean human-friendly roster with live login/quota status
+  // Render clean human-friendly roster with 1-line plain status
   const quotas=data.quotas||{};
   $('#chatRoster').innerHTML=rawMembers.map(m=>{
     const mtag=memberMention(m);
@@ -1886,34 +2674,29 @@ function renderChatPane(){
     const isThink=thinking.has(m.name);
     const ava=TOOL_AVA[m.tool]||'AI';
     const q=quotas[m.tool]||{};
-    const availability=data.chat?.availability?.[m.name]||{state:'unknown',reason:'实时状态待核实',blocked:true};
+    const availability=data.chat?.availability?.[m.name]||{state:'unknown',reason:'状态核对中',blocked:true};
     const paused=availability.blocked===true;
     const needLogin=(m.tool==='doubao'||m.tool==='muse')&&q.kind==='web_login'||(q.kind==='doubao_cli'&&q.auth_state==='login');
-    const stateNames={ready:'可用',web:'网页通道',authorizing:'等待扫码',points:q.kind==='doubao_cli'&&q.dispatch_authorized?'CLI 可用':'积分待核',mock:'模拟',on_demand:'按需',quota:'额度暂停',reserve:'预留',billing:'费用保护',unknown:'待核实',local:'本地暂停',offline:'未接入',login:'待登录'};
+    const stateNames={ready:'在线',web:'在线',authorizing:'扫码中',points:'可用',mock:'演练',on_demand:'按需',quota:'额度暂停',reserve:'预留中',billing:'防扣费暂停',unknown:'待确认',local:'已暂停',offline:'未接入',login:'待登录'};
     const stateClass=paused?'grey':['points','web','on_demand','mock'].includes(availability.state)?'warn':'';
-    let sub=availability.reason;
-    const proof=data.provider_validation?.[m.tool+':'+(m.tool==='doubao'&&data.doubao_work_enabled?'doubao-work-cli':m.model)];
-    if(proof){
-      sub+=' · '+(proof.result==='matched'?'实际连通验证通过 '+proof.checked.slice(11,16)+(proof.cost_receipt_zero?' · 本次 USD 0 回执':''):(proof.before_send_blocked?'独立验证未发送':'连通验证未通过'));
-    }
-    if(isThink)sub='等待回复 · '+sub;
+    let sub=isThink?'正在思考回复…':needLogin?'点右侧「去登录」扫一次码就能聊':paused?availability.reason:'点我即可向它提问';
     if(m.tool==='dot'){
       const ds=data.chat?.dot||{};
-      sub=ds.pending?('等待 Dot 按需处理 · '+ds.pending+' 条 · 在线未知'):'按需连接 · 在线未知';
+      sub=ds.pending?(`有 ${ds.pending} 条待 Dot 查看`):'留言后切回 Dot 对话处理';
     }
-    return `<div class="roster-item ${paused?'is-paused':''}" data-mention="${esc(mtag)}" data-paused="${paused?'1':'0'}" data-availability="${esc(availability.state)}" title="${esc(sub)}">
+    return `<div class="roster-item ${paused?'is-paused':''}" data-mention="${esc(mtag)}" data-paused="${paused?'1':'0'}" data-availability="${esc(availability.state)}" title="${esc(availability.reason)}">
       <div class="roster-ava ${esc(m.tool)}">${esc(ava)}</div>
       <div class="roster-info">
-        <div class="roster-name">${esc(label)}<span class="roster-state ${stateClass}">${esc(stateNames[availability.state]||'待核实')}</span>${m.role&&m.role!==label?`<span class="tag neutral" style="font-size:10.5px;padding:1px 6px">${esc(m.role)}</span>`:''}</div>
+        <div class="roster-name">${esc(label)}<span class="roster-state ${stateClass}">${esc(stateNames[availability.state]||'待确认')}</span></div>
         <div class="roster-sub">${esc(sub)}</div>
         <div class="roster-last" data-status-name="${esc(m.name)}" data-default=""></div>
       </div>
       ${needLogin&&data.interactive
-        ?`<button class="btn" data-login="${esc(m.tool)}" type="button" style="padding:3px 8px;font-size:11.5px;color:var(--warn);border-color:rgba(245,158,11,.4)">去登录</button>`
+        ?`<button class="btn pri" data-login="${esc(m.tool)}" type="button" style="padding:4px 10px;font-size:11.5px">去登录</button>`
         :''}
       ${data.interactive?`<button class="roster-del" data-rm="${esc(m.name)}" type="button" title="移出群聊">移出</button>`:''}
     </div>`;
-  }).join('')||'<div class="empty-box" style="padding:18px"><b>群里还没有 AI</b><span>点右上角「+ 添加 AI」，点一下就能把豆包、反重力、Codex 等模型拉进来</span></div>';
+  }).join('')||'<div class="empty-box" style="padding:18px"><b>群里还没有 AI</b><span>点右上角「+ 添加 AI」，把豆包、反重力等助手拉进来就能开聊</span></div>';
 
   document.querySelectorAll('#chatRoster [data-login]').forEach(btn=>{
     btn.onclick=async e=>{

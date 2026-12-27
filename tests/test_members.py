@@ -139,7 +139,7 @@ class Team(unittest.TestCase):
     def test_unknown_or_low_quota(self):
         import json
 
-        for f in (None, 0.09, 0.23):
+        for f in (None, 0.0):
             buckets = [
                 dict(id="gemini-" + k, remaining_fraction=f) for k in ("weekly", "5h")
             ]
@@ -148,7 +148,18 @@ class Team(unittest.TestCase):
             )
             with patch("options.subprocess.run", return_value=NS(stdout=raw)):
                 with self.assertRaises(ValueError):
-                    options.quota("agy", "gemini-a")
+                    options.quota("agy", "gemini-a", home=self.home)
+        options.save_agy_guard_policy(self.home, min_5h=10, min_weekly=25)
+        for f in (0.09, 0.23):
+            buckets = [
+                dict(id="gemini-" + k, remaining_fraction=f) for k in ("weekly", "5h")
+            ]
+            raw = json.dumps(
+                dict(command=dict(data=dict(groups=[dict(buckets=buckets)])))
+            )
+            with patch("options.subprocess.run", return_value=NS(stdout=raw)):
+                with self.assertRaises(ValueError):
+                    options.quota("agy", "gemini-a", home=self.home)
 
     def test_pair_cli(self):
         import subprocess

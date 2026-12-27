@@ -61,5 +61,5 @@ class RoomAvailability(unittest.TestCase):
         # Only a fresh provider probe can change status; test without contacting providers.
         with patch("monitor._QUOTA_CACHE",{"ts":10.0,"data":{"codex":{"tier":"hard_stop","five_hour_reset":1000}}}),patch("monitor.time.monotonic",return_value=15.0),patch("monitor.time.time",return_value=1002),patch("monitor._probe_codex_limits",return_value={"kind":"unknown","tier":"unknown","paused":True}) as probe:
             q=collect_quotas(Path("."),{"codex":{"path":"fake"}})
-            probe.assert_called_once_with("fake")
+            probe.assert_called_once_with("fake", home=Path("."))
             self.assertEqual(q["codex"]["tier"],"unknown")

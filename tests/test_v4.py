@@ -182,7 +182,7 @@ class V4(unittest.TestCase):
         a.timeout = 0
         self.assertIn("0s", c.command("antigravity", "agy.exe", {}, False, a))
         for k in ["3p", "gemini"]:
-            for val in [0.01, 0.8]:
+            for val in [0.0, 0.8]:
                 buckets = [
                     {"id": k + "-" + q, "remaining_fraction": val}
                     for q in ["5h", "weekly"]

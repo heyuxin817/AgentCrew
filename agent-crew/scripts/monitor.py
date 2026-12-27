@@ -113,9 +113,9 @@ def _has_table(db, name):
     )
 
 
-def _probe_codex_limits(exe):
+def _probe_codex_limits(exe, home=None):
     rl = crew.guard.read_codex_rate_limits(exe, timeout_sec=6)
-    cls = crew.guard.classify_codex_limits(rl)
+    cls = crew.guard.classify_codex_limits(rl, home=home)
     if cls["five_hour"] is None or cls["weekly"] is None:
         return {
             "kind": "unknown",
@@ -124,6 +124,7 @@ def _probe_codex_limits(exe):
             "state_label": "保护性暂停",
             "paused": True,
             "paid_locked": True,
+            "guard_policy": cls.get("guard_policy") or crew.options.guard_policy("codex", home=home),
             "credits_summary": cls["credits_summary"],
             "status_text": cls["reason"],
         }
@@ -139,13 +140,15 @@ def _probe_codex_limits(exe):
         "paused": cls["tier"] != "normal",
         "paid_locked": cls["paid_locked"],
         "billing_safe": cls["billing_safe"],
+        "guard_policy": cls.get("guard_policy") or crew.options.guard_policy("codex", home=home),
         "credits_summary": cls["credits_summary"],
         "status_text": cls["reason"],
     }
 
 
-def _probe_agy_limits(exe):
-    groups = crew.options.agy_quota_groups(crew.options.read_agy_usage(exe, timeout=15))
+def _probe_agy_limits(exe, home=None):
+    pol = crew.options.agy_guard_policy(home)
+    groups = crew.options.agy_quota_groups(crew.options.read_agy_usage(exe, timeout=15), home=home)
     g, c = groups["gemini"], groups["3p"]
     available = sum(x["state"] == "normal" for x in groups.values())
     all_unknown = all(x["state"] == "unknown" for x in groups.values())
@@ -164,7 +167,7 @@ def _probe_agy_limits(exe):
         "weekly": g["weekly"], "weekly_reset": g["weekly_reset"],
         "claude_5h": c["five_hour"], "claude_5h_reset": c["five_hour_reset"],
         "claude_weekly": c["weekly"], "claude_weekly_reset": c["weekly_reset"],
-        "model_groups": groups, "paused": available == 0, "paid_locked": True,
+        "model_groups": groups, "guard_policy": pol, "paused": available == 0, "paid_locked": True,
         "status_text": "Gemini 与 Claude/第三方套餐窗口独立保护，禁止 G1 付费回退",
     }
 
@@ -279,7 +282,7 @@ def room_availability(member, quotas, tools, catalog, *, direct=False, included=
             return state("unknown", "型号清单待核实", True)
         if g.get("state") == "low":
             exhausted = g.get("five_hour") == 0 or g.get("weekly") == 0
-            return state("quota", "该模型组额度已用完" if exhausted else "该模型组额度保护，等待恢复", True)
+            return state("quota", "该模型组额度已用完，等待恢复" if exhausted else (g.get("reason") or "该模型组额度保护，等待恢复"), True)
         if g.get("state") != "normal":
             return state("unknown", "该模型组实际额度待核实", True)
     else:
@@ -298,12 +301,12 @@ def room_availability(member, quotas, tools, catalog, *, direct=False, included=
     return state("ready", "额度检查通过；发起时再核验")
 
 
-def _refresh_quotas_sync(tools):
+def _refresh_quotas_sync(tools, home=None):
     cached = {}
     codex_exe = (tools.get("codex") or {}).get("path")
     if codex_exe:
         try:
-            cached["codex"] = _probe_codex_limits(codex_exe)
+            cached["codex"] = _probe_codex_limits(codex_exe, home=home)
         except Exception:
             cached["codex"] = {
                 "kind": "unknown",
@@ -312,13 +315,14 @@ def _refresh_quotas_sync(tools):
                 "state_label": "保护性暂停",
                 "paused": True,
                 "paid_locked": True,
+                "guard_policy": crew.options.guard_policy("codex", home=home),
                 "credits_summary": "未知",
                 "status_text": "未读到实时额度或计费方式，默认暂停真实调用",
             }
     ag = tools.get("antigravity") or {}
     if ag.get("adapter") and ag.get("path"):
         try:
-            cached["antigravity"] = _probe_agy_limits(ag["path"])
+            cached["antigravity"] = _probe_agy_limits(ag["path"], home=home)
         except Exception:
             cached["antigravity"] = {
                 "kind": "unknown",
@@ -326,18 +330,20 @@ def _refresh_quotas_sync(tools):
                 "tier": "unknown",
                 "state_label": "保护性暂停",
                 "paused": True,
+                "guard_policy": crew.options.agy_guard_policy(home),
                 "status_text": "未能读取反重力额度，默认暂停自动派工",
             }
     elif ag.get("desktop") or ag.get("path"):
         cached["antigravity"] = {
             "kind": "supervisor",
             "plan": "当前主管",
+            "guard_policy": crew.options.agy_guard_policy(home),
             "status_text": "正在当前对话担任主管 · 直接跟它说话即可",
         }
     return cached
 
 
-def collect_quotas(home, tools):
+def collect_quotas(home, tools, force=False):
     now = time.monotonic()
     need_bg = False
     with _QUOTA_LOCK:
@@ -347,17 +353,17 @@ def collect_quotas(home, tools):
             0 <= wall - v <= now - _QUOTA_CACHE["ts"]
             for q in _QUOTA_CACHE["data"].values() for k, v in q.items() if k.endswith("_reset")
         )
-        fresh = bool(_QUOTA_CACHE["data"]) and (now - _QUOTA_CACHE["ts"] < 60) and not cached_reset
+        fresh = (not force) and bool(_QUOTA_CACHE["data"]) and (now - _QUOTA_CACHE["ts"] < 20) and not cached_reset
         if fresh:
             cached = dict(_QUOTA_CACHE["data"])
-        elif _QUOTA_CACHE["data"] and _QUOTA_CACHE["ts"] > 0 and not cached_reset:
+        elif (not force) and _QUOTA_CACHE["data"] and _QUOTA_CACHE["ts"] > 0 and not cached_reset:
             # Stale-while-revalidate: return cached quotas immediately so HTTP /state never stalls
             cached = dict(_QUOTA_CACHE["data"])
             if not _QUOTA_CACHE.get("refreshing"):
                 _QUOTA_CACHE["refreshing"] = True
                 need_bg = True
         else:
-            cached = _refresh_quotas_sync(tools)
+            cached = _refresh_quotas_sync(tools, home=home)
             _QUOTA_CACHE["ts"] = time.monotonic()
             _QUOTA_CACHE["data"] = dict(cached)
             _QUOTA_CACHE["refreshing"] = False
@@ -365,7 +371,7 @@ def collect_quotas(home, tools):
     if need_bg:
         def _bg():
             try:
-                refreshed = _refresh_quotas_sync(tools)
+                refreshed = _refresh_quotas_sync(tools, home=home)
                 with _QUOTA_LOCK:
                     _QUOTA_CACHE["ts"] = time.monotonic()
                     _QUOTA_CACHE["data"] = dict(refreshed)
@@ -595,6 +601,20 @@ def snapshot(home, interactive=False):
             confirm_points=(room_policy(home) or {}).get("wb_confirm_once") is True)
         for m in members_list
     }
+    # Clear stale inactive quota-error notices once a member is ready again
+    with _THINKING_LOCK:
+        cleared = False
+        for m_name, av in availability.items():
+            if av.get("state") == "ready":
+                st = _ROOM_STATUS.get(m_name)
+                if st and not st.get("active") and any(k in str(st.get("stage") or "") for k in ("额度", "保护线")):
+                    _ROOM_STATUS.pop(m_name, None)
+                    cleared = True
+        if cleared and _STATUS_FILE:
+            try:
+                publish(_STATUS_FILE, {k: v for k, v in _ROOM_STATUS.items() if not v["active"]})
+            except OSError:
+                pass
     if included_chat(home) and governance["launch_gate"]["blocked"]:
         governance["launch_gate"]["label"] = "后台任务暂停"
         governance["system_state"] = "后台任务暂停"
@@ -927,7 +947,7 @@ def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points
         except (OSError, ValueError, subprocess.SubprocessError):
             return _Notice(f"{model} 型号清单读取失败，已仅跳过该型号，未启动模型调用。")
         try:
-            crew.options.quota(exe, model)
+            crew.options.quota(exe, model, home=home)
         except crew.options.IncludedQuotaError as exc:
             group = "Claude/第三方" if exc.group == "3p" else "Gemini"
             why = "套餐额度触发保护线" if included_chat(home) and exc.code == "low" else "免费额度触发保护线" if exc.code == "low" else "套餐额度无法核实"
@@ -1195,6 +1215,21 @@ def apply_action(home, payload):
     if not isinstance(payload, dict):
         raise ValueError("Expected JSON object")
     act = payload.get("action")
+    if act == "refresh_quotas":
+        tools = crew.discover()
+        q = collect_quotas(home, tools, force=True)
+        return {"refreshed": True, "quotas": q}
+    if act == "set_quota_guard":
+        target_tool = str(payload.get("tool") or "antigravity").strip().lower()
+        saved = crew.options.save_guard_policy(
+            target_tool,
+            home,
+            min_5h=payload.get("min_5h", 0),
+            min_weekly=payload.get("min_weekly", 0),
+        )
+        tools = crew.discover()
+        q = collect_quotas(home, tools, force=True)
+        return {"tool": target_tool, "saved": saved, "quotas": q}
     if act=="project_create":
         return project_hub.create(crew,home,payload)
     if act in ("team_preview","team_create"):
