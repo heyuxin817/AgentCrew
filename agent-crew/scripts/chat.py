@@ -357,6 +357,9 @@ def dispatch_mentions(db, seq, prefix="chat"):
     with _atomic(db):
         for name in targets:
             m = by_name[name]
+            if m["tool"]=="api-chat":
+                external_pending.append(name)  # explicit room-only; never create a job
+                continue
             if m["tool"]=="dot":
                 # Already queued on new room post. Historical broadcasts are not replayed.
                 if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dot_requests'").fetchone() and db.execute(

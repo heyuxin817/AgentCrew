@@ -77,7 +77,7 @@ Invoke-AgentCrewLocal run --only draft --live doubao --exe $Browser --confirm-in
 
 - **多维预算**：`budget --total 100 --daily 20 --per-task 4` 或 `budget --task ID --cap 2`；`0` 为暂停，`-1` 为解除该层限制，默认累计预算为 `0`。
 - **选模与超时**：`models TOOL` 查看候选，`config TOOL --model ... --easy-model ... --hard-model ... --timeout 600 --idle-timeout 0` 配置默认策略。
-- **自动额度守卫**：Codex 与反重力逐次自动检查，不需 `--confirm-included`。Codex 五小时剩余 ≤7% 暂停普通调用，2%<剩余≤7% 仅经核实的反重力小任务、≤2% 停止全部调用，周≤15%及relay周≤20%保护仍生效；反重力五小时剩余 ≤10% 或周剩余 <25% 暂停；查询失败自动停止。
+- **自动额度守卫**：Codex 与反重力逐次自动检查，不需 `--confirm-included`。Codex 五小时剩余 ≤7% 暂停普通调用，2%<剩余≤7% 仅经核实的反重力小任务、≤2% 停止全部调用，周≤15%及relay周≤20%保护仍生效；反重力普通调用与自动接力均按看板设置，默认五小时与周预留均为 0%，任一窗口耗尽仍暂停；查询失败自动停止。
 - **Codex 工作区写入**：仅 Codex 主任务手动 `run` 支持 `--workspace 绝对路径 --permission workspace|authorized --authorize TASK_ID`；审查与 `auto` 保持只读。
 - **安全交互看板**：`dashboard.py --home PATH` 启动本地看板（支持「任务调度 / 跨对话聊天 / 记忆沉淀库 / 接入详情」四页签）。HTTP 模式下可在网页直接回复提问、批准/打回验收、换工具接力、发送跨对话消息及管理记忆；**网页端严禁直接启动真实模型进程**，杜绝误触扣费。防火墙阻断回环端口时自动降级为 `dashboard.html` 文件只读模式。
 

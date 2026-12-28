@@ -47,7 +47,7 @@ def check(agent, d):
             if type(v) is not int or not 0 <= v <= 86400:
                 raise ValueError("Timeout must be 0..86400")
         elif (
-            agent=="dsh" or (agent=="doubao" and v not in ("doubao-web","doubao-work-cli")) or (agent=="muse" and v!="muse-web")
+            agent=="dsh" or (agent=="doubao" and v not in ("doubao-web","doubao-work-cli")) or (agent=="muse" and v!="muse-web") or (agent=="chatexcel" and v!="chatexcel-web")
             or not isinstance(v, str)
             or not re.fullmatch("[A-Za-z0-9][A-Za-z0-9._:/-]{0,126}", v)
         ):
@@ -177,7 +177,7 @@ def prepare(db, home, a, j, target, peer=False):
         )
     if (
         a.live
-        and a.live not in ("doubao", "muse")
+        and a.live not in ("doubao", "muse", "chatexcel")
         and any(
             os.getenv(k)
             for k in (
@@ -364,9 +364,6 @@ def agy_quota_groups(groups, relay=False, now=None, min_5h=None, min_weekly=None
         elif window <= 0 or week <= 0:
             state = "low"
             reason = "该模型组额度已用完，等待恢复"
-        elif relay and (week <= .25 or window <= .15):
-            state = "low"
-            reason = "该组免费窗口触发自动交接保护线（其他组独立判断）"
         elif (eff_5h > 0 and window <= eff_5h / 100.0) or (eff_weekly > 0 and week < eff_weekly / 100.0):
             state = "low"
             parts = []

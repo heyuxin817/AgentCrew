@@ -18,8 +18,10 @@ SUPPORTED_TOOLS = (
     "dsh",
     "doubao",
     "muse",
+    "chatexcel",
     "mock",
     "dot",  # external collaboration seat, never a scheduler/CLI target
+    "api-chat",  # explicitly registered, manual room only
 )
 
 MODEL_TITLES = {
@@ -41,6 +43,7 @@ MODEL_TITLES = {
     "doubao-web": "豆包",
     "doubao-work-cli": "豆包工作",
     "muse-web": "Muse",
+    "chatexcel-web": "元空ChatExcel",
     "deepseek-official": "DeepSeek",
 }
 
@@ -53,6 +56,8 @@ def friendly_model_name(tool, model):
         return "豆包"
     if tool == "muse":
         return "Muse"
+    if tool == "chatexcel":
+        return "元空ChatExcel"
     if not model:
         return tool
     return model
@@ -149,7 +154,9 @@ def get_peer(db, job):
     return dict(row) if row else None
 
 
-def register(db, name, tool, model, role="", title="", instructions="", skills=None, external_dot=False):
+def register(db, name, tool, model, role="", title="", instructions="", skills=None, external_dot=False, external_api=False):
+    if tool=="api-chat" and external_api is not True:
+        raise ValueError("Register API members through dashboard settings")
     if name.casefold()=="dot" or tool=="dot" or model.casefold()=="personal-dot":
         if not (external_dot is True and name=="dot" and tool=="dot" and model=="personal-dot"):
             raise ValueError("Reserved personal Dot seat; join through the local Dot bridge")
@@ -249,6 +256,8 @@ def update(db, name, tool=None, model=None, role=None, title=None, instructions=
         row["tool"]!="dot" or new_tool!="dot" or new_model!="personal-dot" or name!="dot"
     ):
         raise ValueError("Cannot convert or impersonate the reserved Dot seat")
+    if "api-chat" in (new_tool,row["tool"]) and (new_tool,new_model)!=(row["tool"],row["model"]):
+        raise ValueError("API chat route must be edited in settings")
     if new_tool not in SUPPORTED_TOOLS:
         raise ValueError("Unsupported member tool")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}", new_model):

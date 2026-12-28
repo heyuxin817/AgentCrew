@@ -19,6 +19,8 @@ from types import SimpleNamespace as NS
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dashboard import publish  # noqa: E402
 import project_hub
+import api_connections
+import dashboard_settings
 import agentcrew as crew  # noqa: E402
 import room_context
 import room_codex
@@ -248,7 +250,7 @@ def room_availability(member, quotas, tools, catalog, *, direct=False, included=
         if q.get("billing_safe") is not True:
             return state("points", q["status_text"])
         return state("ready", q["status_text"])
-    if tool in ("doubao", "muse"):
+    if tool in ("doubao", "muse", "chatexcel"):
         if q.get("kind") == "web_login":
             return state("login", "网页未绑定，请登录", True)
         if q.get("kind") != "web_ready":
@@ -296,7 +298,7 @@ def room_availability(member, quotas, tools, catalog, *, direct=False, included=
             # User's existing direct route remains exactly as configured; there is
             # no reliable balance probe. Do not present a fabricated remaining 0%.
             return state("points", "积分余额/计费未知；既有调用规则仍生效")
-    if gate_blocked and not (included or tool in ("doubao", "muse")):
+    if gate_blocked and not (included or tool in ("doubao", "muse", "chatexcel")):
         return state("local", "本地启动授权暂停（非平台限额）", True)
     return state("ready", "额度检查通过；发起时再核验")
 
@@ -397,12 +399,12 @@ def collect_quotas(home, tools, force=False):
             "plan": "本地已接入",
             "status_text": "内置后台通道就绪 · 按需调用",
         }
-    for web_name, label in (("doubao", "豆包"), ("muse", "Muse")):
+    for web_name, label in (("doubao", "豆包"), ("muse", "Muse"), ("chatexcel", "元空ChatExcel")):
         if web_name == "doubao" and doubao_work.selected(home):
             out[web_name] = doubao_work.probe(home)
             continue
         t = tools.get(web_name) or {}
-        if t.get("adapter"):
+        if t.get("adapter") or t.get("desktop"):
             prof = crew.cdp.default_profile_dir(web_name)
             has_prof = (prof / ".agentcrew_bound").is_file()
             out[web_name] = {
@@ -416,6 +418,7 @@ def collect_quotas(home, tools, force=False):
                 "billing_verification": "needs_user_confirmation",
                 "five_hour": None, "weekly": None,
                 "paid_features_authorized": False,
+                "desktop_detected": bool(t.get("desktop")),
             }
     receipt=provider_validation(home).get("muse:muse-web")
     if receipt and "muse" in out:
@@ -601,6 +604,18 @@ def snapshot(home, interactive=False):
             confirm_points=(room_policy(home) or {}).get("wb_confirm_once") is True)
         for m in members_list
     }
+    try:
+        api_profiles = api_connections.get(home)["connections"]
+    except (ValueError,sqlite3.Error,OSError):
+        api_profiles = []
+    api_by_id={x["id"]:x for x in api_profiles}
+    for m in members_list:
+        if m["tool"] != "api-chat": continue
+        viable=api_connections.route_available(api_by_id.get(m["model"]))
+        blocked=governance["launch_gate"]["blocked"]
+        availability[m["name"]]=dict(state="points" if viable and not blocked else "local",blocked=not viable or blocked,
+            reason="只允许手动选择并逐条授权 API 请求" if viable and not blocked else
+            "本地启动授权暂停（非平台限额）" if blocked else "API 连接已停用、模型未验证或额度已用完")
     # Clear stale inactive quota-error notices once a member is ready again
     with _THINKING_LOCK:
         cleared = False
@@ -628,6 +643,7 @@ def snapshot(home, interactive=False):
         governance=governance,
         skill_library=skill_library,
         catalog=models,
+        api_chat_profiles=api_profiles,
         policy=policy,
         memories=memories,
         chat=dict(excluded=hidden, messages=messages, channels=channels, thinking=thinking, dot=dot_status, availability=availability),
@@ -803,10 +819,10 @@ def chat_codex_quota(home, exe):
 
 
 def independent_chat(home, member):
-    return member.get("tool") in ("doubao", "muse") or included_chat(home)
+    return member.get("tool")!="api-chat" and (member.get("tool") in ("doubao", "muse", "chatexcel") or included_chat(home))
 
 
-def reserve_chat(home, member):
+def reserve_chat(home, member, api_model=None):
     db = crew.connect(home)
     try:
         if independent_chat(home, member):
@@ -815,7 +831,12 @@ def reserve_chat(home, member):
                 db.execute("INSERT INTO room_calls VALUES(?,?,?,?)",
                            (int(time.time()), member["name"], member["tool"], doubao_work.MODEL if member["tool"]=="doubao" and doubao_work.selected(home) else member["model"]))
         else:
-            crew.budget.reserve(db, "chat:" + member["name"])
+            with crew.budget.atomic(db):
+                crew.budget.reserve(db, "chat:" + member["name"])
+                if member.get("tool")=="api-chat":
+                    if not api_model: raise ValueError("API model not verified")
+                    db.execute("CREATE TABLE IF NOT EXISTS room_calls(ts INTEGER, member TEXT, tool TEXT, model TEXT)")
+                    db.execute("INSERT INTO room_calls VALUES(?,?,?,?)",(int(time.time()),member["name"],member["tool"],api_model))
     finally:
         db.close()
 
@@ -876,7 +897,7 @@ def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points
             return value
         except (OSError,RuntimeError,ValueError,subprocess.SubprocessError):
             return _Notice("豆包工作 CLI 未启动或未返回可核实结果；登录或计费保护已生效，未切换普通网页，未自动重试")
-    if tool in ("doubao", "muse"):
+    if tool in ("doubao", "muse", "chatexcel"):
         # A failed real isolated validation is not a provider outage or quota
         # exhaustion. Keep the user's production room protected until an
         # isolated verification actually succeeds; no automatic retest/replay.
@@ -1028,6 +1049,9 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
         members_list = crew.chat._load_members(db)
         by_name = {m["name"]: m for m in members_list}
         targets = [by_name[n] for n in dict.fromkeys(msg.get("resolved_targets") or []) if n in by_name]
+        api_choice=msg.get("api_choice")
+        if api_choice:
+            targets=[m for m in targets if m["name"]==api_choice["member"] and m["tool"]=="api-chat"]
         def report(body):
             crew.chat.post(db, body, sender="system", channel=msg["channel"], reply_to=msg["seq"])
 
@@ -1035,12 +1059,15 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
             if len(members_list) == 1 and not msg.get("recipient") and "@" not in msg["body"]:
                 targets = members_list
             elif discuss and not msg.get("recipient") and "@" not in msg["body"] and members_list:
-                candidates=[m for m in members_list if m["tool"]!="dot"]
+                candidates=[m for m in members_list if m["tool"] not in ("dot","api-chat")]
                 if candidates: targets=[candidates[(msg["seq"]-1)%len(candidates)]]
             else:
                 report("未匹配到成员，请从列表选择 @成员 或 @所有人。")
                 return
-        targets = [m for m in targets if m["tool"] != "dot"]
+        manual_only=bool(targets) and all(m["tool"]=="api-chat" for m in targets) and not api_choice
+        targets = [m for m in targets if m["tool"] != "dot" and (m["tool"]!="api-chat" or (api_choice and m["name"]==api_choice["member"]))]
+        if manual_only and msg.get("recipient") not in ("all",""):
+            report("API 成员不会自动回复，请在输入框单独选择 API 成员并确认。")
         notes = {}
         if msg.get("dot_pending"):
             room_status("dot",msg["seq"],"按需处理，已入队",False)
@@ -1071,7 +1098,7 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
         import concurrent.futures
 
         tools = {}
-        if any(m["tool"] not in ("mock", "doubao", "muse") for m in targets):
+        if any(m["tool"] not in ("mock", "doubao", "muse", "chatexcel", "api-chat") for m in targets):
             try:
                 crew.load_bridges(home)
                 tools = crew.discover()
@@ -1097,9 +1124,17 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
             _CURRENT.job = (m["name"],msg["seq"])
             room_progress("检查连接与额度")
             try:
-                reply = _chat_reply_for_member(
-                    home, m, source["body"], turn or [], tools, allow_points=allow_points
-                )
+                if m["tool"]=="api-chat":
+                    if (not api_choice or source["seq"]!=msg["seq"] or not turn or
+                        source.get("sender")!="supervisor"):
+                        reply=_Notice("API 调用必须由用户单独选择并逐条授权")
+                    else:
+                        room_progress("API 单次请求")
+                        reply=_text_reply(api_connections.chat(home,m["model"],api_choice["revision"],source["body"],lambda model:reserve_chat(home,m,api_model=model)))
+                else:
+                    reply = _chat_reply_for_member(
+                        home, m, source["body"], turn or [], tools, allow_points=allow_points
+                    )
             except Exception as exc:
                 msg_err = str(exc)
                 if "Launch cap" in msg_err or "budget" in msg_err.lower():
@@ -1148,7 +1183,7 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
             first = list(pool.map(one, targets))
             if discuss and msg["channel"]=="room":
-                pairs=[(m,r) for m,r in zip(targets,first) if r and m["tool"]!="mock"]
+                pairs=[(m,r) for m,r in zip(targets,first) if r and m["tool"] not in ("mock","api-chat")]
                 if len(pairs)>1:
                     with crew.connect(home) as check:
                         hidden=crew.chat.excluded(check)
@@ -1215,6 +1250,8 @@ def apply_action(home, payload):
     if not isinstance(payload, dict):
         raise ValueError("Expected JSON object")
     act = payload.get("action")
+    if act in {"api_settings_read","api_language","api_connection_save","api_connection_remove","api_connection_models","api_connection_quota","api_connection_chat"}:
+        return api_connections.action(home, payload)
     if act == "refresh_quotas":
         tools = crew.discover()
         q = collect_quotas(home, tools, force=True)
@@ -1230,6 +1267,22 @@ def apply_action(home, payload):
         tools = crew.discover()
         q = collect_quotas(home, tools, force=True)
         return {"tool": target_tool, "saved": saved, "quotas": q}
+    if act == "open_desktop":
+        target = str(payload.get("target") or "").strip().lower()
+        if target not in ("chatexcel",):
+            raise ValueError("Unsupported desktop app target")
+        exe = (crew.discover().get(target) or {}).get("desktop") or ""
+        p = Path(exe)
+        if not exe or not p.is_file() or p.suffix.lower() != ".exe":
+            raise ValueError("未检测到本机桌面客户端，请先安装")
+        subprocess.Popen(
+            [str(p)],
+            cwd=str(p.parent),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+        )
+        return {"opened": target, "path": str(p)}
     if act=="project_create":
         return project_hub.create(crew,home,payload)
     if act in ("team_preview","team_create"):
@@ -1267,7 +1320,16 @@ def apply_action(home, payload):
             raw_name = str(payload.get("name") or "").strip().lower()
             title = str(payload.get("title") or "").strip()
             role = str(payload.get("role") or "").strip()
+            if tool=="api-chat":
+                selected=api_connections.connection(home,model)
+                if not selected or not selected["chat_enabled"]:
+                    raise ValueError("Enable the API connection in Settings first")
+                title=title or selected["name"]
+                if any(ord(c) in (34,39,38,60,62,64) for c in title) or title.casefold() in ("all","dot","system","supervisor","所有人","全体成员"):
+                    raise ValueError("Invalid API display name")
             with crew.budget.atomic(db):
+                if tool=="api-chat" and db.execute("SELECT 1 FROM members WHERE tool=? AND model=?",(tool,model)).fetchone():
+                    raise ValueError("That API connection is already a room member")
                 eff_name = raw_name or crew.members.auto_member_id(db, tool, model)
                 crew.members.register(
                     db,
@@ -1277,6 +1339,7 @@ def apply_action(home, payload):
                     role=role,
                     title=title,
                     instructions=str(payload.get("instructions") or ""),
+                    external_api=(tool=="api-chat"),
                 )
             return {"added": eff_name, "members": crew.members.list_all(db)}
         if act in ("member_remove", "member_restore"):
@@ -1288,6 +1351,18 @@ def apply_action(home, payload):
             if (payload.get("channel") or "room")=="room" and (payload.get("queue_tasks") or payload.get("task")):
                 raise ValueError("群聊不派工，请使用任务页面")
             request_id=payload.get("client_message_id") if (payload.get("channel") or "room")=="room" else None
+            api_choice=None
+            if any(k in payload for k in ("api_member","api_ack","api_revision")):
+                target=payload.get("api_member")
+                if (payload.get("channel")!="room" or payload.get("to")!=target or payload.get("ask_ai") is not True or
+                    payload.get("sender")!="supervisor" or payload.get("api_ack") is not True or
+                    payload.get("discuss") is not False or not request_id or not isinstance(target,str)):
+                    raise ValueError("API chat requires a separately confirmed single room member")
+                m=next((m for m in crew.chat._load_members(db) if m["name"]==target and m["tool"]=="api-chat"),None)
+                conn=api_connections.connection(home,m["model"]) if m else None
+                if not api_connections.route_available(conn) or conn.get("revision")!=payload.get("api_revision"):
+                    raise ValueError("API route changed, disabled, unverified or balance exhausted")
+                api_choice={"member":target,"revision":conn["revision"]}
             with crew.budget.atomic(db):
                 if request_id:
                     import uuid,hashlib
@@ -1306,6 +1381,7 @@ def apply_action(home, payload):
             if payload.get("queue_tasks") and msg.get("resolved_targets"):
                 msg["dispatched"] = crew.chat.dispatch_mentions(db, msg["seq"])
             if payload.get("ask_ai"):
+                if api_choice: msg["api_choice"]=api_choice
                 _spawn_chat_replies(
                     home, msg, discuss=payload.get("discuss") is True, allow_points=payload.get("allow_points") is True and (not included_chat(home) or payload.get("ack_wb_overage") is True),
                 )
@@ -1472,7 +1548,7 @@ def main():
                 )
                 if raw != last_raw:
                     last_raw = raw
-                    page = "<!-- AgentCrew live -->" + html.replace(
+                    page = "<!-- AgentCrew live -->" + dashboard_settings.page(html, api_connections.language(home)).replace(
                         "/*live*/0", "1"
                     ).replace("/*snapshot*/null", raw)
                     tmp = path.with_name(
@@ -1500,7 +1576,7 @@ def main():
     if a.preview:
         data = snapshot(home, interactive=False)
         a.preview.write_text(
-            html.replace("/*snapshot*/null", crew.dump(data).replace("<", r"\u003c")),
+            dashboard_settings.page(html, api_connections.language(home)).replace("/*snapshot*/null", crew.dump(data).replace("<", r"\u003c")),
             encoding="utf8",
         )
         return
@@ -1533,7 +1609,7 @@ def main():
                     return self._send_json(200,live_room())
                 page = self.path == route
                 if page:
-                    body = html.encode("utf-8")
+                    body = dashboard_settings.page(html, api_connections.language(home)).encode("utf-8")
                 else:
                     body = json.dumps(
                         snapshot(home, interactive=True), ensure_ascii=False
@@ -1572,7 +1648,7 @@ def main():
                 result = apply_action(home, payload)
                 # Preview must remain read-only, including no provider/model probes.
                 response = {"ok": True, "result": result}
-                if payload.get("action") not in ("team_preview","workbench_preview","member_remove","member_restore"):
+                if not str(payload.get("action","")).startswith("api_") and payload.get("action") not in ("team_preview","workbench_preview","member_remove","member_restore"):
                     response["snapshot"] = snapshot(home, True)
                 self._send_json(200,response)
             except (ValueError, sqlite3.Error, OSError) as exc:

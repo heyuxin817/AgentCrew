@@ -27,10 +27,15 @@ TARGETS = {
         "host": "muse.ai",
         "label": "Muse",
     },
+    "chatexcel": {
+        "url": "https://www.chatexcel.com/",
+        "host": "chatexcel.com",
+        "label": "元空ChatExcel",
+    },
 }
 
 
-_TARGET_LOCKS = {k: threading.Lock() for k in ("doubao", "muse")}
+_TARGET_LOCKS = {k: threading.Lock() for k in ("doubao", "muse", "chatexcel")}
 
 
 def _target_lock(target):

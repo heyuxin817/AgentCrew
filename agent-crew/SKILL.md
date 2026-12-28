@@ -3,9 +3,9 @@ name: agent-crew
 description: Coordinate local CLI and background CDP agents with a SQLite queue, local memory precipitation, cross-conversation chat, task handoffs, review, workbench creation, local shared Skill discovery, and launch caps. Use when the user asks for AgentCrew, 打开任务看板、查看本地看板、本机 Agent 探测、分工、并行派工、提问回复、跨对话聊天、本地记忆沉淀、交叉验收、通用工作台搭建、共享 Skill 库 or an offline collaboration demo. Use only within the user's delegation scope.
 ---
 
-# AgentCrew 0.6.0
+# AgentCrew 0.6.1
 
-Local-first release. See [member dispatch](references/members.md). Live calls default to zero. Never authorize points without explicit user approval. No automatic paid fallback.
+An open-source, local-first foundation for freely combining different Agents, models, tools, and Skills into a personal or team AI workbench. See [member dispatch](references/members.md) and [dashboard settings & API](references/api-settings.md). Live calls default to zero. Never authorize points or paid API calls without explicit user approval. No automatic paid fallback.
 
 ## First use and dashboard
 
@@ -23,7 +23,7 @@ Act as supervisor in the current chat. Prefer one deterministic script over anot
 
 ## 0.5 execution & adapter decisions
 
-Read references/commands.md for syntax. Before scheduling, inspect status and the named task budget. Use models to list candidates and config for per-agent difficulty defaults. Codex and Antigravity check quota automatically before each launch (Codex 5h <= 10% or weekly <= 15% pauses; Antigravity 5h <= 10% or weekly < 25% pauses). For DSH, CodeBuddy, WorkBuddy, Doubao and Muse do not pass --confirm-included without separate evidence of remaining included usage and disabled paid fallback.
+Read references/commands.md for syntax. Before scheduling, inspect status and the named task budget. Use models to list candidates and config for per-agent difficulty defaults. Codex and Antigravity check quota automatically before each launch (Codex 5h <= 10% or weekly <= 15% pauses; Antigravity uses the configured thresholds for both direct calls and relay, default 0% for both windows. Stop if exhausted or unknown. Keep paid fallback disabled). For DSH, CodeBuddy, WorkBuddy, Doubao and Muse do not pass --confirm-included without separate evidence of remaining included usage and disabled paid fallback.
 
 - **Background CDP (Doubao & Muse)**: Uses Python stdlib anonymous pipes (`--remote-debugging-pipe` with `--headless=new` on Edge/Chrome) and an isolated `<home>/cdp/<target>` profile — zero TCP ports, zero firewall rules, zero credential copying. On first use run `cdp-login doubao` or `cdp-login muse` so the user signs in once in the dedicated window, then close it before background `run`.
 - **Safe interactive dashboard**: HTTP loopback mode allows answering questions, approving/rejecting reviews, reassigning blocked tasks, posting cross-conversation chat messages and managing memories, while strictly forbidding live model subprocess launches from the web UI.

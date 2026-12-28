@@ -10,6 +10,7 @@ from budget import atomic
 MAX_HISTORY_BYTES = 160_000
 MAX_HISTORY_ROWS = 1500
 CAPABILITIES = {
+    "api-chat": "仅本条原文；手动授权，不共享前文",
     "workbuddy": "原生独立文本＋记录附件（待真机验收）",
     "codebuddy": "原生独立文本＋记录附件（待真机验收）",
     "codex": "会话历史与本轮分开（待真机验收）",

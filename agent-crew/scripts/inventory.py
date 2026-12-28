@@ -17,7 +17,7 @@ $ErrorActionPreference='SilentlyContinue'
 $ws=New-Object -ComObject WScript.Shell
 $roots='StartMenu','CommonStartMenu','DesktopDirectory','CommonDesktopDirectory'|ForEach-Object {[Environment]::GetFolderPath($_)}|Where-Object {$_}
 $items=@{}
-$pattern='^(Antigravity|Doubao|豆包|DeepSeek Harness|Muse|WorkBuddy|CodeBuddy|Claude|Gemini|Codex|Kimi|OpenCode)(\.lnk)?$'
+$pattern='^(Antigravity|Doubao|豆包|DeepSeek Harness|Muse|WorkBuddy|CodeBuddy|Claude|Gemini|Codex|Kimi|OpenCode|酷表ChatExcel|ChatExcel|酷表)(\.lnk)?$'
 foreach($r in $roots){
  $opts=@{LiteralPath=$r;Filter='*.lnk';File=$true;Recurse=($r -like '*Start Menu')}
  Get-ChildItem @opts|Where-Object Name -match $pattern|ForEach-Object {
@@ -65,14 +65,16 @@ def enrich(result):
         browser = cdp.find_browser()
     except ValueError:
         browser = None
-    for name in ("doubao", "muse", "workbuddy", "kimi"):
+    for name in ("doubao", "muse", "chatexcel", "workbuddy", "kimi"):
         result.setdefault(
             name, dict(path=None, adapter=False, login="unknown", verified=False)
         )
     for name, t in result.items():
-        aliases = {"dsh": ["deepseek harness"], "doubao": ["豆包", "doubao"]}.get(
-            name, [name]
-        )
+        aliases = {
+            "dsh": ["deepseek harness"],
+            "doubao": ["豆包", "doubao"],
+            "chatexcel": ["酷表chatexcel", "chatexcel", "酷表"],
+        }.get(name, [name])
         app = next((hits[k] for k in aliases if k in hits), None)
         t["desktop"] = app
         t["source"] = "PATH" if t["path"] else ""
@@ -148,7 +150,7 @@ def enrich(result):
     d = result["doubao"]
     d["work_cli_path"] = doubao_work.detect()
     d.update(path=None, adapter=False, source="")
-    for name in ("doubao", "muse"):
+    for name in ("doubao", "muse", "chatexcel"):
         t = result[name]
         if browser and not t["path"]:
             t.update(
@@ -161,7 +163,7 @@ def enrich(result):
         app = t.get("desktop")
         if not t.get("path"):
             t["adapter"] = False
-        if name in ("doubao", "muse") and t["adapter"]:
+        if name in ("doubao", "muse", "chatexcel") and t["adapter"]:
             t["level"] = "实验适配 · CDP 后台"
         elif name == "workbuddy" and t["adapter"]:
             t["level"] = "已适配 · 经 CodeBuddy"

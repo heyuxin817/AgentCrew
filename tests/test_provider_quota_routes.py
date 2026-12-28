@@ -79,9 +79,19 @@ class TestProviderQuotaRoutes(unittest.TestCase):
         # Default 0% boundary checks
         for window, week, normal in ((0.0,.8,False),(.01,.01,True),(.5,0.0,False)):
             self.assertEqual(options.agy_quota_groups(groups(window,week))["gemini"]["state"]=="normal",normal)
-        with patch.object(options,"read_agy_usage",return_value=groups(.15,.4,.8,.8)):
+        # Relay and direct launches share the same per-group policy.
+        for window, week in ((.15,.25),(.01,.001),(.8782,.1661)):
+            with patch.object(options, "read_agy_usage", return_value=groups(window,week,.01,.01)):
+                for model in ("gemini-test","claude-test"):
+                    options.quota("fake",model,relay=True,home=self.home)
+        for window, week in ((0,.5),(.5,0),(None,.8)):
+            with patch.object(options,"read_agy_usage",return_value=groups(window,week,.8,.8)):
+                with self.assertRaises(options.IncludedQuotaError):
+                    options.quota("fake","gemini-test",relay=True,home=self.home)
+        options.save_agy_guard_policy(self.home, min_5h=10, min_weekly=25)
+        with patch.object(options,"read_agy_usage",return_value=groups(.15,.2,.8,.8)):
             with self.assertRaises(options.IncludedQuotaError):
-                options.quota("fake","gemini-test",relay=True)
+                options.quota("fake","gemini-test",relay=True,home=self.home)
 
     def test_chat_exact_selected_group_and_no_paid_fallback(self):
         c.budget.configure(self.db,total=1)

@@ -656,6 +656,7 @@ html[data-theme="light"] .crew-glow{opacity:.28}
 .roster-ava.workbuddy,.roster-ava.codebuddy{background:linear-gradient(135deg,#d97706,#f59e0b)}
 .roster-ava.doubao{background:linear-gradient(135deg,#059669,#10b981)}
 .roster-ava.muse{background:linear-gradient(135deg,#db2777,#f472b6)}
+.roster-ava.chatexcel{background:linear-gradient(135deg,#059669,#10b981)}
 .roster-info{flex:1;min-width:0}
 .roster-name{font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .roster-sub{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -1276,6 +1277,7 @@ html[data-theme="light"] .icon-btn{background:rgba(255,255,255,.88)!important;bo
 .qavatar.doubao{background:linear-gradient(135deg,#818cf8,#a78bfa)!important;box-shadow:0 6px 18px rgba(139,92,246,.34)!important}
 .qavatar.dsh{background:linear-gradient(135deg,#fdba74,#fb923c)!important;box-shadow:0 6px 18px rgba(251,146,60,.34)!important}
 .qavatar.muse{background:linear-gradient(135deg,#38bdf8,#22d3ee)!important;box-shadow:0 6px 18px rgba(34,211,238,.34)!important}
+.qavatar.chatexcel{background:linear-gradient(135deg,#10b981,#059669)!important;box-shadow:0 6px 18px rgba(16,185,129,.38)!important}
 
 /* Warm Sunset Coral-Amber Progress Bars */
 .meter-track{height:6px!important;background:rgba(255,255,255,.08)!important}
@@ -1363,6 +1365,7 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
           <div class="fb-foot"><span>开发者：Yu_Hsin</span><span>AgentCrew</span></div>
         </div>
       </div>
+      <button type="button" class="btn soft" id="settingsOpen" aria-haspopup="dialog" aria-controls="deskSettings">⚙ 设置</button>
       <button class="icon-btn" id="themeBtn" type="button" title="切换深浅外观" aria-label="切换深浅外观">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
       </button>
@@ -1411,6 +1414,7 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
     </div>
 
     <div class="quota-grid" id="quotaGrid"></div>
+    <section id="apiOverview" class="panel" style="margin-top:16px" hidden></section>
 
     <div id="moreTools" style="margin-top:16px"></div>
 
@@ -1535,7 +1539,7 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
           <select id="amTool" aria-label="筛选工具">
             <option value="">全部工具</option><option value="workbuddy">WorkBuddy</option>
             <option value="antigravity">反重力</option><option value="codex">Codex</option>
-            <option value="web">豆包 / Muse</option>
+            <option value="web">豆包 / Muse / 元空ChatExcel</option><option value="api-chat">API</option>
           </select>
           <input id="amSearch" type="search" placeholder="输入名字筛选…" aria-label="搜索型号或名称">
           <input id="amNick" placeholder="给它起个好记的名字（选填，如：文案、策划）" aria-label="中文称呼">
@@ -1561,6 +1565,10 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
           <div class="chat-foot-row">
             <label title="不点名发消息时，自动请一位在线 AI 接话"><input type="checkbox" id="discussOnce" checked> 没点名时自动请一位 AI 接话</label>
             <span id="roomGate" role="status" style="font-size:12px;color:var(--dim)"></span>
+          </div>
+          <div class="chat-opts" id="apiChatWrap" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" hidden>
+            <label for="apiChatTarget" id="apiChatLabel">指定 API 成员（逐次确认）</label>
+            <select id="apiChatTarget" class="search-in" style="width:auto;max-width:100%;margin:0"><option value="">普通群聊（不调用 API）</option></select>
           </div>
           <div class="chat-opts" id="chatWbOpt" style="margin-top:6px" hidden>
             <label><input type="checkbox" id="chatPointsChk"> 本条允许 WorkBuddy 使用套餐积分回复</label>
@@ -1607,8 +1615,9 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
 <div id="toast" class="toast" hidden></div>
 
 <script>
-const live=/*live*/0,fixed=/*snapshot*/null,$=s=>document.querySelector(s),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const live=/*live*/0,fixed=/*snapshot*/null,$=s=>document.querySelector(s),esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll(String.fromCharCode(34),'&quot;').replaceAll(String.fromCharCode(39),'&#39;');
 
+const sysText=x=>(/*systemLocale*/{})[x] ?? x;
 const SVG={
   bolt:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
   check:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
@@ -1627,6 +1636,7 @@ const NAMES={
   doubao:{title:'豆包',mark:'豆',role:'中文问答与写作'},
   dsh:{title:'DeepSeek',mark:'DS',role:'本机深度思考'},
   muse:{title:'Muse',mark:'M',role:'创意与灵感助手'},
+  chatexcel:{title:'元空ChatExcel',mark:'表',role:'AI 表格分析与数据看板'},
   dot:{title:'Dot',mark:'●',role:'个人协助伙伴'},
   claude:{title:'Claude',mark:'CL',role:'桌面客户端'},
   gemini:{title:'Gemini',mark:'GM',role:'桌面客户端'},
@@ -1884,7 +1894,7 @@ function renderQuotaPane(){
   const {tools={},quotas={},governance:gov={},jobs=[],policy:p={}}=data;
   $('#shieldText').textContent=gov.launch_gate?.blocked?'费用保护中':'费用保护中 · 今日 '+String(p.today??0)+' 次';
 
-  const order=['antigravity','codex','workbuddy','doubao','dsh','muse'];
+  const order=['antigravity','codex','workbuddy','doubao','dsh','muse','chatexcel'];
   let totalTools=0,readyTools=0,needLoginCount=0;
   for(const key of order){
     const t=tools[key]||(key==='workbuddy'?tools.codebuddy:null);
@@ -1924,13 +1934,13 @@ function renderQuotaPane(){
     </div>
     <div class="gov-card">
       <small>后台自动任务授权</small>
-      <b><span class="tag ${stateTagClass(sysLbl)}">${esc(sysLbl)}</span></b>
+      <b><span class="tag ${stateTagClass(sysLbl)}">${esc(sysText(sysLbl))}</span></b>
       <span class="gov-note">上限 ${esc(p.allowed===-1?'不限':p.allowed??'未知')} 次 · 已用 ${esc(p.used??'未知')} 次</span>
     </div>
     <div class="gov-card">
       <small>Codex 保护状态</small>
-      <b><span class="tag ${stateTagClass(cxLbl)}">${esc(cxLbl)}</span></b>
-      <span class="gov-note">${esc(gov.codex_reason||'未知')}</span>
+      <b><span class="tag ${stateTagClass(cxLbl)}">${esc(sysText(cxLbl))}</span></b>
+      <span class="gov-note">${esc(sysText(gov.codex_reason)||'未知')}</span>
     </div>`;
 
   const cx=quotas.codex;
@@ -2058,19 +2068,27 @@ function renderQuotaPane(){
         ?`<div class="qplain"><b>点右下角「扫码登录」，手机扫一下就能直接用</b>登录一次长期有效，不用自己找命令行。</div>`
         :isOff
         ?`<div class="qplain"><b>还没检测到豆包官方命令行</b>安装完成后，点这里即可直接弹出二维码登录。</div>`
-        :`<div class="qplain"><b>${esc(q.status_text||'状态核对中')}</b></div>`;
+        :`<div class="qplain"><b>${esc(sysText(q.status_text)||'状态核对中')}</b></div>`;
       if(isLogin&&data.interactive){
         actionBtn=`<button type="button" class="btn pri bind-cdp" data-target="doubao" data-title="豆包" style="padding:6px 14px;font-size:12.5px">扫码登录</button>`;
       }
     }else if(q?.kind==='web_login'||q?.kind==='web_ready'){
       const ready=q.kind==='web_ready';
-      badge=ready?'<span class="tag ok">已登录可用</span>':'<span class="tag warn">待登录</span>';
-      body=ready
+      const hasDesk=!!q.desktop_detected;
+      badge=ready?'<span class="tag ok">已登录可用</span>':hasDesk?'<span class="tag ok">桌面端已就绪</span>':'<span class="tag warn">待登录</span>';
+      body=key==='chatexcel'
+        ?(hasDesk
+          ?`<div class="qplain"><b>已检测到本机桌面客户端</b>支持本地复杂表格分析、实时数据看板与 Word/PPT 交付；也可登录网页通道进群协作。</div>`
+          :`<div class="qplain"><b>官方数据办公智能体</b>支持复杂数据处理、实时数据看板与多表联动，登录一次即可在群里 @它 协作。</div>`)
+        :ready
         ?`<div class="qplain"><b>已连接后台网页通道</b>可以直接在群里 @它 聊天或参与文字协作。</div>`
         :`<div class="qplain"><b>点右下角按钮登录一次即可长期使用</b>系统会打开独立小窗，登完关掉就能后台运行。</div>`;
-      actionBtn=ready
+      const deskBtn=hasDesk&&key==='chatexcel'&&data.interactive
+        ?`<button class="btn pri open-desk" data-target="chatexcel" type="button" style="padding:5px 12px;font-size:12px">打开桌面端</button>`:'';
+      const webBtn=ready
         ?`<button class="btn soft bind-cdp" data-target="${esc(key)}" data-title="${esc(meta.title)}" type="button" style="padding:5px 11px;font-size:12px">检查登录</button>`
-        :`<button class="btn pri bind-cdp" data-target="${esc(key)}" data-title="${esc(meta.title)}" type="button" style="padding:6px 14px;font-size:12.5px">去登录</button>`;
+        :`<button class="btn ${deskBtn?'soft':'pri'} bind-cdp" data-target="${esc(key)}" data-title="${esc(meta.title)}" type="button" style="padding:${deskBtn?'5px 11px;font-size:12px':'6px 14px;font-size:12.5px'}">网页登录</button>`;
+      actionBtn=deskBtn?`<span style="display:inline-flex;gap:6px;flex-wrap:wrap">${deskBtn}${webBtn}</span>`:webBtn;
     }else{
       badge='<span class="tag ok">已就绪</span>';
       body=`<div class="qplain"><b>本机通道已连接</b>可以直接在群聊或项目中使用。</div>`;
@@ -2096,6 +2114,14 @@ function renderQuotaPane(){
   grid.innerHTML=cards.join('');
   grid.querySelectorAll('.models[data-tool]').forEach(el=>el.querySelector('section').scrollTop=saved[el.dataset.tool]||0);
   grid.querySelectorAll('.jump-chat-at').forEach(b=>b.onclick=()=>{switchTab('chat');insertMention(b.dataset.at);});
+  grid.querySelectorAll('.open-desk').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{
+      await postAction({action:'open_desktop',target:b.dataset.target});
+      toast('已唤起桌面客户端');
+    }catch{toast('未能唤起桌面端，请检查是否已安装');}
+    finally{b.disabled=false;}
+  });
   grid.querySelectorAll('.guard-box[data-tool]').forEach(gBox=>{
     const tk=gBox.dataset.tool;
     gBox.ontoggle=()=>{if(gBox.open)openGuardTools.add(tk);else openGuardTools.delete(tk);};
@@ -2496,16 +2522,21 @@ const MODEL_PRETTY={
   'doubao-web':'豆包',
   'doubao-work-cli':'豆包工作',
   'muse-web':'Muse',
+  'chatexcel-web':'元空ChatExcel',
   'deepseek-official':'DeepSeek'
 };
-const TOOL_AVA={antigravity:'反',codex:'C',workbuddy:'W',codebuddy:'W',doubao:'豆',muse:'M',dsh:'D',mock:'模',dot:'●'};
+const TOOL_AVA={antigravity:'反',codex:'C',workbuddy:'W',codebuddy:'W',doubao:'豆',muse:'M',chatexcel:'表',dsh:'D',mock:'模',dot:'●'};
 
+const apiText=(cn,en)=>document.documentElement.lang==='en'?en:cn;
+function apiProfile(id){return (data?.api_chat_profiles||[]).find(x=>x.id===id)}
 function prettyModel(tool,model){
+  if(tool==='api-chat')return apiProfile(model)?.name||model;
   const k=String(model||'').toLowerCase();
   if(tool==='doubao'&&data?.doubao_work_enabled)return '豆包工作';
   if(MODEL_PRETTY[k])return MODEL_PRETTY[k];
   if(tool==='doubao')return '豆包';
   if(tool==='muse')return 'Muse';
+  if(tool==='chatexcel')return '元空ChatExcel';
   return model||who(tool);
 }
 function memberLabel(m){
@@ -2564,13 +2595,18 @@ function buildPickCandidates(){
       items.push({tool,model,note});
     }
   }
-  items.push(data?.doubao_work_enabled?{tool:'doubao',model:'doubao-work-cli',note:'官方豆包工作 CLI'}:{tool:'doubao',model:'doubao-web',note:'豆包网页版'},{tool:'muse',model:'muse-web',note:'Muse 网页版'});
+  items.push(
+    data?.doubao_work_enabled?{tool:'doubao',model:'doubao-work-cli',note:'官方豆包工作 CLI'}:{tool:'doubao',model:'doubao-web',note:'豆包网页版'},
+    {tool:'muse',model:'muse-web',note:'Muse 网页版'},
+    {tool:'chatexcel',model:'chatexcel-web',note:'元空ChatExcel 网页版'}
+  );
+  for(const x of (data?.api_chat_profiles||[]))if(x.chat_enabled)items.push({tool:'api-chat',model:x.id,note:'API · '+x.model});
   return items;
 }
 
 function filterCandidates(items,tool,term){
   const q=term.trim().toLowerCase();
-  return items.filter(x=>(!tool||x.tool===tool||(tool==='web'&&['doubao','muse'].includes(x.tool)))&&
+  return items.filter(x=>(!tool||x.tool===tool||(tool==='web'&&['doubao','muse','chatexcel'].includes(x.tool)))&&
     [x.model,x.tool,prettyModel(x.tool,x.model),x.note].join(' ').toLowerCase().includes(q));
 }
 
@@ -2622,7 +2658,7 @@ function paintStatuses(){
     const info=roomPulse.status[el.dataset.statusName];
     if(!info||el.dataset.statusName==='dot')return;
     const secs=Math.max(0,Math.round((info.active?roomPulse.now:info.updated)-info.start));
-    const text='#'+info.seq+' · '+info.stage+' · '+secs+'秒'+(info.context?' · '+info.context:'');
+    const text='#'+info.seq+' · '+sysText(info.stage)+' · '+secs+'秒'+(info.context?' · '+sysText(info.context):'');
     el.textContent=text;
     el.title=text;
     el.style.color=info.active?'var(--accent)':info.stage==='已回复'?'var(--ok)':'var(--warn)';
@@ -2657,6 +2693,11 @@ function renderChatPane(){
   $('#toggleAddMember').hidden=!data.interactive;
   $('#dotRoomNote').hidden=!data.chat?.dot?.registered||!rawMembers.some(m=>m.tool==='dot');
   $('#chatComposerWrap').hidden=!data.interactive;
+  const apiSelect=$('#apiChatTarget'), prevApi=apiSelect.value, apiMembers=rawMembers.filter(m=>m.tool==='api-chat');
+  $('#apiChatWrap').hidden=!apiMembers.length;
+  apiSelect.replaceChildren(new Option(apiText('普通群聊（不调用 API）','Normal chat (no API calls)'), ''));
+  for(const m of apiMembers){const info=apiProfile(m.model), avail=data.chat?.availability?.[m.name];const opt=new Option(memberLabel(m)+' · '+(info?.model||m.model),m.name);opt.disabled=avail?.blocked!==false;apiSelect.add(opt);}
+  if([...apiSelect.options].some(x=>x.value===prevApi&&!x.disabled))apiSelect.value=prevApi;
   const stopped=!data.included_chat && !!data.governance?.launch_gate?.blocked;
   $('#roomGate').textContent=stopped?'后台任务已暂停 · 群聊仍可直接问':data.wb_direct?'点击下方名字或直接发消息':'点名 @AI 单独问，或 @所有人 全员回答';
   for(const box of [$('#chatPointsChk')]){
@@ -2679,12 +2720,12 @@ function renderChatPane(){
     const needLogin=(m.tool==='doubao'||m.tool==='muse')&&q.kind==='web_login'||(q.kind==='doubao_cli'&&q.auth_state==='login');
     const stateNames={ready:'在线',web:'在线',authorizing:'扫码中',points:'可用',mock:'演练',on_demand:'按需',quota:'额度暂停',reserve:'预留中',billing:'防扣费暂停',unknown:'待确认',local:'已暂停',offline:'未接入',login:'待登录'};
     const stateClass=paused?'grey':['points','web','on_demand','mock'].includes(availability.state)?'warn':'';
-    let sub=isThink?'正在思考回复…':needLogin?'点右侧「去登录」扫一次码就能聊':paused?availability.reason:'点我即可向它提问';
+    let sub=isThink?'正在思考回复…':needLogin?'点右侧「去登录」扫一次码就能聊':paused?sysText(availability.reason):'点我即可向它提问';
     if(m.tool==='dot'){
       const ds=data.chat?.dot||{};
       sub=ds.pending?(`有 ${ds.pending} 条待 Dot 查看`):'留言后切回 Dot 对话处理';
     }
-    return `<div class="roster-item ${paused?'is-paused':''}" data-mention="${esc(mtag)}" data-paused="${paused?'1':'0'}" data-availability="${esc(availability.state)}" title="${esc(availability.reason)}">
+    return `<div class="roster-item ${paused?'is-paused':''}" data-mention="${esc(mtag)}" data-api-member="${m.tool==='api-chat'?esc(m.name):''}" data-paused="${paused?'1':'0'}" data-availability="${esc(availability.state)}" title="${esc(sysText(availability.reason))}">
       <div class="roster-ava ${esc(m.tool)}">${esc(ava)}</div>
       <div class="roster-info">
         <div class="roster-name">${esc(label)}<span class="roster-state ${stateClass}">${esc(stateNames[availability.state]||'待确认')}</span></div>
@@ -2710,6 +2751,7 @@ function renderChatPane(){
     el.onclick=e=>{
       if(e.target.closest('.roster-del')||e.target.closest('[data-login]'))return;
       if(el.dataset.paused==='1'){toast(el.title);return;}
+      if(el.dataset.apiMember){$('#apiChatTarget').value=el.dataset.apiMember;$('#chatIn').focus();return;}
       insertMention(el.dataset.mention);
     };
   });
@@ -2724,13 +2766,14 @@ function renderChatPane(){
   const seenTags=new Set();
   const chips=[];
   rawMembers.forEach(m=>{
+    if(m.tool==='api-chat')return;
     const t=memberMention(m);
     if(!seenTags.has(t)){seenTags.add(t);const a=data.chat?.availability?.[m.name];chips.push({tag:t,label:memberLabel(m),blocked:a?.blocked!==false,reason:a?.reason||'状态待核实'});}
   });
   $('#mentionBar').innerHTML=
     `<span class="mention-label">点名提问：</span>`+
     `<button class="mchip all" data-m="@所有人" type="button">@所有人</button>`+
-    chips.map(c=>`<button class="mchip" data-m="${esc(c.tag)}" type="button" ${c.blocked?"disabled":""} title="${esc(c.reason)}">@${esc(c.label)}</button>`).join('');
+    chips.map(c=>`<button class="mchip" data-m="${esc(c.tag)}" type="button" ${c.blocked?"disabled":""} title="${esc(sysText(c.reason))}">@${esc(c.label)}</button>`).join('');
   document.querySelectorAll('#mentionBar .mchip').forEach(b=>{
     b.onclick=()=>insertMention(b.dataset.m);
   });
@@ -2793,12 +2836,20 @@ async function sendChatMsg(){
   const val=inp.value;if(chatSending||!val.trim())return;
   const allowPts=$('#chatPointsChk')?$('#chatPointsChk').checked:false;
   const req={action:'chat_post',channel:'room',sender:'supervisor',text:val,ask_ai:true,discuss:$('#discussOnce').checked,allow_points:allowPts,ack_wb_overage:allowPts};
+  const apiMember=$('#apiChatTarget').value;
+  if(apiMember){
+    const member=visibleMembers().find(m=>m.name===apiMember&&m.tool==='api-chat');const profile=member&&apiProfile(member.model);
+    if(!profile?.chat_enabled||data.chat?.availability?.[apiMember]?.blocked!==false){toast(apiText('API 通道未就绪，请在设置中核对。','API route not ready. Check Settings.'));return;}
+    const balance=profile.quota?.map(x=>x.amount+' '+x.currency).join(' / ')||apiText('余额未知','Balance unknown');
+    if(!window.confirm(apiText('仅发送当前输入文字给 ','Send the current text only to ')+profile.name+' / '+profile.model+'\n'+profile.base+'\n'+balance+'\n'+apiText('这次可能使用你配置的 API 账户余额（最多请求 512 输出 token），不使用其他工具、不自动重试。确认发出一次请求？','This single request may use your configured API balance (requests up to 512 output tokens). No other tool or retry. Send once?')))return;
+    Object.assign(req,{to:apiMember,api_member:apiMember,api_revision:profile.revision,api_ack:true,discuss:false,allow_points:false,ack_wb_overage:false});
+  }
   const signature=JSON.stringify(req);
   if(pendingChat?.signature!==signature)pendingChat={signature,id:crypto.randomUUID()};
   chatSending=true;
   try{
     const result=await postAction({...req,client_message_id:pendingChat.id});
-    if(result){if(inp.value===val)inp.value='';pendingChat=null;if($('#chatPointsChk'))$('#chatPointsChk').checked=false;}
+    if(result){if(inp.value===val)inp.value='';pendingChat=null;$('#apiChatTarget').value='';if($('#chatPointsChk'))$('#chatPointsChk').checked=false;}
   }catch{toast('未确认送达，可原样再点一次，不会重复派发');}
   finally{chatSending=false;}
 }
@@ -3151,4 +3202,5 @@ if(live){
   },3000);
 }
 </script>
+<!--AC_SETTINGS_PANEL-->
 </html>
