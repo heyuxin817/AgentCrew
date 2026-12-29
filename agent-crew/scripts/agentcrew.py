@@ -50,6 +50,23 @@ def require(test, msg):
         raise ValueError(msg)
 
 
+CONNECTION_TOOLS = ("codex", "workbuddy", "antigravity", "doubao", "muse", "chatexcel", "dsh")
+
+
+def connection_key(tool):
+    return "workbuddy" if tool == "codebuddy" else tool
+
+
+def disconnected(home, tool):
+    key = connection_key(tool)
+    if not home or key not in CONNECTION_TOOLS:
+        return False
+    folder = Path(home)
+    return ((folder / ("disconnect-" + key)).exists() or
+            (folder.parent.name == "projects" and
+             (folder.parent.parent / ("disconnect-" + key)).exists()))
+
+
 def load_bridges(home):
     if not home:
         return
@@ -374,6 +391,7 @@ def retry(db, j, reason):
 
 
 def claim(db, a):
+    home = Path(db.execute("PRAGMA database_list").fetchone()[2]).parent
     a.caller_info = guard.detect_caller_identity(check_handoff=True)
     a._codex_guard_checked = False
     if (
@@ -428,6 +446,9 @@ def claim(db, a):
                 continue
             verify_team(db,j["id"])
             if target in REAL:
+                db_file = db.execute("PRAGMA database_list").fetchone()[2]
+                if db_file and disconnected(Path(db_file).parent, target):
+                    continue
                 if peer and getattr(a, "workspace", None):
                     continue
                 if target != a.live or not a.only or budget.blocked(db, j["id"]):
@@ -871,6 +892,7 @@ def parse_result(target, raw, zero_cost=False, flexible=False):
 
 
 def execute(db, home, j, target, peer, a):
+    require(not disconnected(home, target), "Agent 已在看板断开，请先重新连接")
     if target=="doubao" and doubao_work.selected(home):
         require(getattr(a,"project_text",False),"Explicit project text approval required")
     key = j["id"]

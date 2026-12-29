@@ -1,10 +1,14 @@
-# AgentCrew 0.6.1
+# AgentCrew 0.6.2
 
 一个开源、本地优先、可自由组合不同 Agent、模型、工具及 Skill，搭建个人或团队专属 AI 工作台的通用底座。
 
 离线演练与本地队列、记忆、看板仅依赖 Python 3.10+ 标准库和 SQLite；真实模型调用需另行安装并登录对应客户端，或配置自己的 API 密钥并明确确认授权与计费边界。
 
-## 核心能力（v0.6.1）
+## 0.6.2 快速上手
+
+在「一起干活」新建项目，核对本地草案，点击「请主管分析」。确认任务、审查人和次数预算后再开工。审查通过后可预览差异、打回或写入。详见[项目工作台](agent-crew/references/project-team.md)。每次进入群聊都会显示最新消息。可在「我的 AI」卡片上断开或重新连接工具。
+
+## 核心能力（v0.6.2）
 
 - **本地四页统一看板（中 / 英双语）**：包含「我的 AI」「一起干活」「AI 群聊」「团队笔记」四页；支持深浅双主题与右上角 **⚙ 设置** 全局切换简体中文 / English（语言偏好持久保存于本地工作区）。
 - **自定义 API 连接与加密托管**：在设置面板可添加、编辑、删除 DeepSeek、OpenAI 及兼容 OpenAI 协议的自定义 API，按需拉取模型目录；DeepSeek 支持按需查询官方 `/user/balance` 余额（不支持或查询失败时明确标为「未知」）。密钥仅在本机通过 Windows 当前用户 DPAPI 加密保存，列表绝不回显。
@@ -17,7 +21,7 @@
 
 需要 **Python 3.10 或更高版本**（主要验收平台为 Windows）。
 
-1. **安装 Skill**：从 [Releases](https://github.com/heyuxin817/AgentCrew/releases) 下载 `AgentCrew-0.6.1-skill.zip`，解压得到 `agent-crew` 目录，放入你的 AI 工具本地 Skills 目录（如 `~/.agents/skills/`），重启或新开对话后说：「使用 AgentCrew 打开本地看板，先不调用模型」。
+1. **安装 Skill**：从 [Releases](https://github.com/heyuxin817/AgentCrew/releases) 下载 `AgentCrew-0.6.2-skill.zip`，解压得到 `agent-crew` 目录，放入你的 AI 工具本地 Skills 目录（如 `~/.agents/skills/`），重启或新开对话后说：「使用 AgentCrew 打开本地看板，先不调用模型」。
 2. **直接命令行启动**：在项目根目录或解压后的目录运行：
 
 ~~~powershell

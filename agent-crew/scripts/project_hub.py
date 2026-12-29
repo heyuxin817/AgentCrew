@@ -14,6 +14,8 @@ def propose(goal):
     files=re.findall(r'(?<![A-Za-z0-9_./-])([A-Za-z0-9_/-]+\.(?:py|js|ts|css|html|md|txt|json|csv))(?![A-Za-z0-9_])',goal)
     if files:
         return [(name,"实现目标中该文件的职责并核对接口") for name in dict.fromkeys(files)]
+    if re.search(r"知识库|收藏夹|提示词库",goal):
+        return [("index.html","实现可离线使用的响应式单页，含新增、编辑、检索、删除、本地持久化和备份恢复")]
     if re.search(r"网站|页面|网页|前端|看板|html|web",goal,re.I):
         return [("index.html","页面结构和内容"),("ui/style.css","布局与响应式样式"),("ui/app.js","交互与状态处理")]
     if re.search(r"文案|报告|文章|调研|策划|宣传|演讲|方案",goal):
@@ -97,6 +99,8 @@ def overview(c,home):
                 db.execute("BEGIN")
                 item=pt.status(c,db,key)
                 item.update(id=key,phase=c.job(db,key)["state"],draft=pt.event(db,key,"project-draft") or [])
+                import project_desk
+                item["desk"]=project_desk.summary(c,db,folder,key)
                 result.append(item)
             finally:
                 db.close()

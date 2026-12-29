@@ -346,7 +346,7 @@ def supervise(c,db,home,a):
                     record("dispatch",task=key)
                     result=peerloop.run(c,db,home,NS(id=key,live=live,must=part["must"],
                         answers=a.answers,limit=left,reworks=a.reworks,points_reviews=points[0],
-                        points_writes=points[0],shared_points=points,project_tools=tools))
+                        points_writes=points[0],shared_points=points,project_tools=tools,stop=getattr(a,"stop",None)))
                     left-=result["launches"]
                     record("accepted",task=key,launches=result["launches"])
                 if a.runner:

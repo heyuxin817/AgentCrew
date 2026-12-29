@@ -180,20 +180,21 @@ _model_cache = {}
 
 def catalog(tools):
     rows = {}
-    with _models_lock:
-        for tool in ("antigravity", "workbuddy", "codex"):
-            exe = (tools.get(tool) or {}).get("path")
-            if not exe:
-                continue
-            key = (tool, exe)
+    for tool in ("antigravity", "workbuddy", "codex"):
+        exe = (tools.get(tool) or {}).get("path")
+        if not exe:
+            continue
+        key = (tool, exe)
+        with _models_lock:
             ts, names = _model_cache.get(key, (-1000, []))
-            if time.monotonic() - ts > (600 if names else 60):
-                try:
-                    names = crew.options.models(tool, exe)
-                except (OSError, ValueError, subprocess.SubprocessError):
-                    names = []
+        if time.monotonic() - ts > (600 if names else 60):
+            try:
+                names = crew.options.models(tool, exe)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                names = []
+            with _models_lock:
                 _model_cache[key] = (time.monotonic(), names)
-            rows[tool] = names
+        rows[tool] = names
     return rows
 
 
@@ -234,6 +235,8 @@ def room_availability(member, quotas, tools, catalog, *, direct=False, included=
     Restoring visibility never dispatches or replays a message.
     """
     tool, model = member.get("tool"), member.get("model") or ""
+    if tool == "codebuddy" and not (tools.get(tool) or {}).get("path"):
+        tool = "workbuddy"
     q = quotas.get(tool) or {}
     def state(key, reason, blocked=False):
         return dict(state=key, reason=reason, blocked=blocked)
@@ -258,8 +261,8 @@ def room_availability(member, quotas, tools, catalog, *, direct=False, included=
         if tool=="muse" and q.get("isolated_chat_failed") is True:
             return state("unknown", "Muse 已绑定，但独立旁聊真实收发未验收；不向旧主聊发送", True)
         return state("web", "普通网页文字；余额未知，登录发送前核验")
-    if not ((tools.get(tool) or {}).get("adapter") or (tools.get(tool) or {}).get("path")):
-        return state("offline", "本机通道未接入", True)
+    if not ((tools.get(tool) or {}).get("path") or (tool=="workbuddy" and (tools.get("codebuddy") or {}).get("path"))):
+        return state("offline", "未找到 CodeBuddy CLI，请安装并登录后刷新" if tool=="workbuddy" else "本机通道未接入", True)
     if tool not in ("codex", "antigravity", "workbuddy", "codebuddy"):
         return state("offline", "当前不支持群聊直连", True)
     names = catalog.get("workbuddy" if tool == "codebuddy" else tool) or []
@@ -289,9 +292,11 @@ def room_availability(member, quotas, tools, catalog, *, direct=False, included=
             return state("unknown", "该模型组实际额度待核实", True)
     else:
         if not names:
-            return state("unknown", "WorkBuddy 型号清单待核实", True)
+            return state("unknown", "请检查 CodeBuddy CLI 登录和版本，刷新型号列表", True)
         if included and model.endswith("-paid"):
             return state("billing", "明确付费型号不属于已授权的现有免费/订阅积分通道", True)
+        if gate_blocked and not included:
+            return state("local", "项目启动次数已暂停，请在群聊单独开启对话", True)
         if model != "hy4flash-free":
             if not direct and included and not confirm_points:
                 return state("billing", "积分调用未获授权", True)
@@ -400,6 +405,8 @@ def collect_quotas(home, tools, force=False):
             "status_text": "内置后台通道就绪 · 按需调用",
         }
     for web_name, label in (("doubao", "豆包"), ("muse", "Muse"), ("chatexcel", "元空ChatExcel")):
+        if crew.disconnected(home, web_name):
+            continue
         if web_name == "doubao" and doubao_work.selected(home):
             out[web_name] = doubao_work.probe(home)
             continue
@@ -426,7 +433,76 @@ def collect_quotas(home, tools, force=False):
     return out
 
 
-def snapshot(home, interactive=False):
+_probe_lock = threading.Lock()
+_probe_state = {"version": 0, "running": False, "data": None, "until": 0}
+
+
+def read_providers(home, force=False, progress=None):
+    tools = crew.discover()
+    for tool in tools:
+        if crew.disconnected(home, tool):
+            tools[tool] = dict(tools[tool], path=None, adapter=False)
+    if progress:
+        # A slow AGY model list must not hold back Codex or WorkBuddy.
+        import concurrent.futures as futures
+        def check(key):
+            subset = {key:tools.get(key,{})}
+            return _refresh_quotas_sync(subset,home), catalog(subset)
+        rest = {k:v for k,v in tools.items() if k not in ("codex","antigravity")}
+        quotas, models = {}, {}
+        progress((tools, {}, {}))
+        with futures.ThreadPoolExecutor(max_workers=4) as pool:
+            tasks = [pool.submit(check,key) for key in ("codex","antigravity","workbuddy")]
+            tasks.append(pool.submit(lambda:(collect_quotas(home, rest, force=True), {})))
+            for task in futures.as_completed(tasks):
+                q, names = task.result()
+                quotas.update(q)
+                models.update(names)
+                progress((tools,dict(quotas),dict(models)))
+        tools = {key:dict(value) for key,value in tools.items()}
+    else:
+        quotas = collect_quotas(home, tools, force=force)
+    if doubao_work.selected(home) and "doubao" in quotas:
+        q = quotas["doubao"]
+        tools["doubao"].update(path=q["path"], adapter=bool(q["path"]),
+            source="official Doubao Work CLI", level="official CLI; authorization and billing protected",
+            login=q["auth_state"], verified=q["auth_state"]=="verified")
+    return tools, quotas, models if progress else catalog(tools)
+
+
+def request_probe(home, reset=False):
+    # One HTTP process serves one ledger. Never hold a request open on CLI probes.
+    with _probe_lock:
+        if reset:
+            _probe_state["version"] += 1
+            _probe_state.update(until=0, data=None)
+        version = _probe_state["version"]
+        if not _probe_state["running"] and time.monotonic() >= _probe_state["until"]:
+            _probe_state["running"] = True
+            def update():
+                result = None
+                try:
+                    if version and _probe_state["data"] is None:
+                        with _models_lock:
+                            _model_cache.clear()
+                    first = _probe_state["data"] is None
+                    def partial(value):
+                        with _probe_lock:
+                            if first and version == _probe_state["version"]:
+                                _probe_state["data"] = value
+                    result = read_providers(home, force=True, progress=partial)
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    pass
+                finally:
+                    with _probe_lock:
+                        if version == _probe_state["version"]:
+                            _probe_state.update(data=result, until=time.monotonic() + (20 if result else 4))
+                        _probe_state["running"] = False
+            threading.Thread(target=update, daemon=True).start()
+        return _probe_state["data"]
+
+
+def snapshot(home, interactive=False, background=False):
     home = Path(home).resolve()
     crew.load_bridges(home)
     db = sqlite3.connect(
@@ -589,19 +665,15 @@ def snapshot(home, interactive=False):
             thinking = sorted(_THINKING_MEMBERS)
     finally:
         db.close()
-    tools = crew.discover()
-    quotas = collect_quotas(home, tools)
-    if doubao_work.selected(home):
-        q = quotas["doubao"]
-        tools["doubao"].update(path=q["path"], adapter=bool(q["path"]),
-            source="official Doubao Work CLI", level="official CLI; authorization and billing protected",
-            login=q["auth_state"], verified=q["auth_state"]=="verified")
-    models = catalog(tools)
+    probes = request_probe(home) if background else read_providers(home)
+    tools, quotas, models = probes or ({}, {}, {})
+    offline = [key for key in crew.CONNECTION_TOOLS if crew.disconnected(home, key)]
+    standalone = separate_room(home)
     governance = _build_governance(home, jobs, quotas, messages, thinking, members_list, policy)
     availability = {
         m["name"]: room_availability(m, quotas, tools, models, direct=wb_direct(home),
-            included=included_chat(home), gate_blocked=governance["launch_gate"]["blocked"],
-            confirm_points=(room_policy(home) or {}).get("wb_confirm_once") is True)
+            included=independent_chat(home,m), gate_blocked=governance["launch_gate"]["blocked"],
+            confirm_points=standalone or (room_policy(home) or {}).get("wb_confirm_once") is True)
         for m in members_list
     }
     try:
@@ -616,6 +688,14 @@ def snapshot(home, interactive=False):
         availability[m["name"]]=dict(state="points" if viable and not blocked else "local",blocked=not viable or blocked,
             reason="只允许手动选择并逐条授权 API 请求" if viable and not blocked else
             "本地启动授权暂停（非平台限额）" if blocked else "API 连接已停用、模型未验证或额度已用完")
+    for m in members_list:
+        key = crew.connection_key(m["tool"])
+        if key in offline:
+            availability[m["name"]] = dict(state="disconnected", blocked=True, reason="已断开，到看板重新连接")
+        elif key in crew.CONNECTION_TOOLS and (probes is None or
+                (key in ("codex","antigravity","workbuddy") and
+                 (tools.get(key) or {}).get("path") and key not in models)):
+            availability[m["name"]] = dict(state="probing", blocked=True, reason="正在检测客户端和额度")
     # Clear stale inactive quota-error notices once a member is ready again
     with _THINKING_LOCK:
         cleared = False
@@ -638,6 +718,7 @@ def snapshot(home, interactive=False):
         members=members_list,
         project_members=[m["name"] for m in members_list if crew.project_team.peerloop.supported(m)],
         projects=project_hub.overview(crew,home),
+        disconnected=offline, separate_room=standalone, probing=probes is None,
         tools=tools,
         quotas=quotas,
         governance=governance,
@@ -818,11 +899,19 @@ def chat_codex_quota(home, exe):
     return crew.guard.codex_quota(exe, caller_info=caller)
 
 
+def separate_room(home):
+    return bool(home and not included_chat(home) and (Path(home)/"room-independent").is_file())
+
+
 def independent_chat(home, member):
+    if member.get("tool") in ("codex","codebuddy","workbuddy") and separate_room(home):
+        return True
     return member.get("tool")!="api-chat" and (member.get("tool") in ("doubao", "muse", "chatexcel") or included_chat(home))
 
 
 def reserve_chat(home, member, api_model=None):
+    if crew.disconnected(home, member.get("tool")):
+        raise ValueError("该工具已断开")
     db = crew.connect(home)
     try:
         if independent_chat(home, member):
@@ -872,6 +961,8 @@ def _room_run(home, cmd, **kwargs):
 
 def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points=False, allow_web_text=False):
     tool = m["tool"]
+    if crew.disconnected(home, tool):
+        return _Notice("该工具已断开，未调用")
     if tool=="dot":
         raise ValueError("Dot is an on-demand external chat participant, not a local model")
     model = m["model"]
@@ -922,6 +1013,8 @@ def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points
             return _text_reply(res["response"])
         return _Notice("网页暂未响应，请检查登录状态")
     exe = (tools.get(tool) or {}).get("path")
+    if not exe and tool in ("codebuddy", "workbuddy"):
+        exe = (tools.get("workbuddy" if tool=="codebuddy" else "codebuddy") or {}).get("path")
     if not exe:
         return _Notice(f"本机尚未检测到 {tool} 客户端，安装登录即可在群里直接对话。")
     if tool == "codex":
@@ -951,7 +1044,10 @@ def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if getattr(proc, "returncode", 0):
-            return _Notice("客户端执行失败")
+            detail = (getattr(proc,"stderr", b"") or b"").decode("utf8","replace").lower()
+            if any(k in detail for k in ("unauthorized", "login", "401", "登录")):
+                return _Notice("WorkBuddy CLI 未登录，请在 CodeBuddy CLI 登录后重新检测")
+            return _Notice("WorkBuddy CLI 执行失败，请检查登录及型号，未重试")
         parts = []
         for line in proc.stdout.decode("utf-8-sig", "replace").splitlines():
             try:
@@ -999,7 +1095,7 @@ def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points
         return reply
     if tool in ("workbuddy", "codebuddy"):
         direct = wb_direct(home)
-        if included_chat(home) and model.endswith("-paid"):
+        if independent_chat(home,m) and model.endswith("-paid"):
             return _Notice("明确付费型号未获授权，未启动、未充值")
         if not direct and included_chat(home) and model != "hy4flash-free" and not (
             allow_points and room_policy(home).get("wb_confirm_once") is True
@@ -1012,7 +1108,7 @@ def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points
         if model not in avail:
             return _Notice(f"当前客户端型号清单里暂未开启 {model}，请换选其他型号。")
         prefix = [exe]
-        if os.environ.get("AGENTCREW_CODEBUDDY") and os.environ.get("AGENTCREW_NODE"):
+        if Path(exe).name == "codebuddy" and os.environ.get("AGENTCREW_CODEBUDDY") and os.environ.get("AGENTCREW_NODE"):
             prefix = [os.environ["AGENTCREW_NODE"], exe]
         cmd = [
             *prefix, "--model", model, "-p", "--tools", "", "--strict-mcp-config",
@@ -1031,7 +1127,10 @@ def _chat_reply_for_member(home, m, user_msg, history_lines, tools, allow_points
             ev=None
             for line in proc.stdout.decode("utf-8-sig","replace").splitlines():
                 if not line.strip():continue
-                item=json.loads(line)
+                try:
+                    item=json.loads(line)
+                except ValueError:
+                    continue  # Some CLI versions emit startup notices before JSONL.
                 if isinstance(item,dict) and item.get("type")=="result":ev=item
             if ev and ev.get("subtype","success")!="success":return _Notice("WorkBuddy 本轮未完成，未重试")
         else:ev = json.loads(proc.stdout.decode("utf-8-sig", "replace"))
@@ -1059,7 +1158,7 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
             if len(members_list) == 1 and not msg.get("recipient") and "@" not in msg["body"]:
                 targets = members_list
             elif discuss and not msg.get("recipient") and "@" not in msg["body"] and members_list:
-                candidates=[m for m in members_list if m["tool"] not in ("dot","api-chat")]
+                candidates=[m for m in members_list if m["tool"] not in ("dot","api-chat") and not crew.disconnected(home,m["tool"])]
                 if candidates: targets=[candidates[(msg["seq"]-1)%len(candidates)]]
             else:
                 report("未匹配到成员，请从列表选择 @成员 或 @所有人。")
@@ -1074,6 +1173,9 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
             notes["Dot 按需处理，已入队"] = ["Dot"]
         eligible = []
         for m in targets:
+            if crew.disconnected(home,m["tool"]):
+                notes.setdefault("已断开，未调用", []).append(m["name"])
+                continue
             block = None if independent_chat(home, m) or m["tool"] == "mock" else crew.budget.blocked(db, "chat:" + m["name"])
             if block:
                 room_status(m["name"],msg["seq"],"本地次数已达上限",False)
@@ -1110,6 +1212,9 @@ def _spawn_chat_replies(home, msg, allow_points=False, discuss=False):
             with _member_lane(home,m["name"]):return run_one(m,source)
 
         def run_one(m,source):
+            if crew.disconnected(home,m["tool"]):
+                room_status(m["name"],msg["seq"],"已断开，未调用",False)
+                return
             turn=None
             if msg["channel"]=="room":
                 before=crew.connect(home)
@@ -1252,7 +1357,34 @@ def apply_action(home, payload):
     act = payload.get("action")
     if act in {"api_settings_read","api_language","api_connection_save","api_connection_remove","api_connection_models","api_connection_quota","api_connection_chat"}:
         return api_connections.action(home, payload)
+    if act in ("agent_connection", "separate_room"):
+        enabled = payload.get("enabled")
+        if type(enabled) is not bool:
+            raise ValueError("Expected boolean")
+        if act == "agent_connection":
+            key = crew.connection_key(payload.get("tool"))
+            if key not in crew.CONNECTION_TOOLS:
+                raise ValueError("Unknown tool")
+            marker, create = home / ("disconnect-" + key), not enabled
+        else:
+            if included_chat(home) or (enabled and payload.get("ack") is not True):
+                raise ValueError("请确认独立群聊授权")
+            marker, create = home / "room-independent", enabled
+        if create:
+            try:
+                marker.touch(exist_ok=False)
+            except FileExistsError:
+                if not marker.is_file() or marker.is_symlink():
+                    raise ValueError("Invalid marker")
+        else:
+            marker.unlink(missing_ok=True)
+        if act == "agent_connection" and enabled and _STATUS_FILE:
+            request_probe(home, reset=True)
+        return {"enabled": enabled}
     if act == "refresh_quotas":
+        if _STATUS_FILE:
+            request_probe(home, reset=True)
+            return {"refreshing": True}
         tools = crew.discover()
         q = collect_quotas(home, tools, force=True)
         return {"refreshed": True, "quotas": q}
@@ -1264,6 +1396,9 @@ def apply_action(home, payload):
             min_5h=payload.get("min_5h", 0),
             min_weekly=payload.get("min_weekly", 0),
         )
+        if _STATUS_FILE:
+            request_probe(home, reset=True)
+            return {"tool": target_tool, "saved": saved, "refreshing": True}
         tools = crew.discover()
         q = collect_quotas(home, tools, force=True)
         return {"tool": target_tool, "saved": saved, "quotas": q}
@@ -1283,6 +1418,9 @@ def apply_action(home, payload):
             creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
         )
         return {"opened": target, "path": str(p)}
+    if act=="project_desk":
+        import project_desk
+        return project_desk.action(crew,home,payload)
     if act=="project_create":
         return project_hub.create(crew,home,payload)
     if act in ("team_preview","team_create"):
@@ -1511,7 +1649,11 @@ def main():
             if stop.exists():
                 state_path.unlink(missing_ok=True)
                 raise SystemExit
-            publish(state_path, dict(port=port, heartbeat=time.time()))
+            try:
+                publish(state_path, dict(port=port, heartbeat=time.time(), pid=os.getpid()))
+            except PermissionError:
+                if not state_path.exists():
+                    raise
 
         for port in range(17890, 17901):
             try:
@@ -1612,7 +1754,7 @@ def main():
                     body = dashboard_settings.page(html, api_connections.language(home)).encode("utf-8")
                 else:
                     body = json.dumps(
-                        snapshot(home, interactive=True), ensure_ascii=False
+                        snapshot(home, interactive=True, background=a.managed), ensure_ascii=False
                     ).encode("utf-8")
             except (sqlite3.Error, OSError, ValueError, TypeError):
                 self.send_error(503)
@@ -1649,7 +1791,7 @@ def main():
                 # Preview must remain read-only, including no provider/model probes.
                 response = {"ok": True, "result": result}
                 if not str(payload.get("action","")).startswith("api_") and payload.get("action") not in ("team_preview","workbench_preview","member_remove","member_restore"):
-                    response["snapshot"] = snapshot(home, True)
+                    response["snapshot"] = snapshot(home, True, background=a.managed)
                 self._send_json(200,response)
             except (ValueError, sqlite3.Error, OSError) as exc:
                 self._send_json(400, {"ok": False, "error": str(exc)})

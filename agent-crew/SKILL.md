@@ -3,7 +3,7 @@ name: agent-crew
 description: Coordinate local CLI and background CDP agents with a SQLite queue, local memory precipitation, cross-conversation chat, task handoffs, review, workbench creation, local shared Skill discovery, and launch caps. Use when the user asks for AgentCrew, 打开任务看板、查看本地看板、本机 Agent 探测、分工、并行派工、提问回复、跨对话聊天、本地记忆沉淀、交叉验收、通用工作台搭建、共享 Skill 库 or an offline collaboration demo. Use only within the user's delegation scope.
 ---
 
-# AgentCrew 0.6.1
+# AgentCrew 0.6.2
 
 An open-source, local-first foundation for freely combining different Agents, models, tools, and Skills into a personal or team AI workbench. See [member dispatch](references/members.md) and [dashboard settings & API](references/api-settings.md). Live calls default to zero. Never authorize points or paid API calls without explicit user approval. No automatic paid fallback.
 

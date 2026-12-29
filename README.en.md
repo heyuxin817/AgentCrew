@@ -1,10 +1,14 @@
-# AgentCrew 0.6.1
+# AgentCrew 0.6.2
 
 An open-source, local-first general-purpose foundation for freely combining different Agents, models, tools, and Skills to build your own personal or team AI workbench.
 
 Offline demos, local queues, memory precipitation, and the private dashboard require only Python 3.10+ (standard library) and SQLite. Live model execution requires installing and signing in to each tool locally, or configuring your own API key with explicit per-action confirmation.
 
-## What's New in v0.6.1
+## Changes in v0.6.2
+
+Review the local project draft, authorize lead analysis, adjust assignments and launch limits, then run independent review and preview changes before saving. The dashboard supports pause, resume, revision requests and disconnecting a tool. Chat opens at the newest message and preserves your position while reading earlier messages.
+
+## Changes in v0.6.1
 
 - **Bilingual Local Dashboard (EN / 简体中文)**: Four unified views (**My AI**, **Work Together**, **AI Group Chat**, **Team Notes**) with dark/light themes, obsidian-coral UI polish, and a top-bar **Settings** panel that switches and persists language preferences per workspace.
 - **Custom API Connections & Encrypted Storage**: Add, edit, and remove DeepSeek, OpenAI, and OpenAI-compatible API connections, fetch model catalogs on demand, and check DeepSeek official `/user/balance` on demand (providers without a reliable balance endpoint are labeled `Unknown`). API keys are encrypted locally via Windows current-user DPAPI and never echoed back.
@@ -16,7 +20,7 @@ Offline demos, local queues, memory precipitation, and the private dashboard req
 
 Requires **Python 3.10+** (primarily verified on Windows).
 
-1. **Install as a Skill**: Download `AgentCrew-0.6.1-skill.zip` from [Releases](https://github.com/heyuxin817/AgentCrew/releases), extract the `agent-crew` folder into your host tool's local Skills directory (e.g., `~/.agents/skills/`), reload, and ask your assistant to *"Open the AgentCrew local dashboard without calling any model"*.
+1. **Install as a Skill**: Download `AgentCrew-0.6.2-skill.zip` from [Releases](https://github.com/heyuxin817/AgentCrew/releases), extract the `agent-crew` folder into your host tool's local Skills directory (e.g., `~/.agents/skills/`), reload, and ask your assistant to *"Open the AgentCrew local dashboard without calling any model"*.
 2. **Run Directly from CLI**:
 
 ~~~powershell

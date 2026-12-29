@@ -33,7 +33,14 @@ def lock(home):
 def publish(path, data):
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(data), encoding="utf8")
-    tmp.replace(path)
+    for retry in range(8):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if retry == 7:
+                raise
+            time.sleep(.04)
 
 
 def main():
@@ -54,6 +61,15 @@ def main():
     with lock(home):
         old = json.loads(state.read_text()) if state.exists() else {}
         running = 0 <= time.time() - old.get("heartbeat", 0) < 10
+        if running and old.get("port"):
+            import socket
+            try:
+                with socket.create_connection(("127.0.0.1", int(old["port"])), timeout=1):
+                    pass
+            except ConnectionRefusedError:
+                running = False
+            except OSError:
+                raise SystemExit("Dashboard probe failed. Retry before starting a second instance.")
         if a.stop:
             if running:
                 (home / "dashboard.stop").touch()

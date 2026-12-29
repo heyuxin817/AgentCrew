@@ -93,7 +93,7 @@ def _load_members(db):
 
 def parse_mentions(body, members_list):
     """Parse @all / @所有人 / @<display> / @<member> / @<tool> mentions from chat text."""
-    text = body or ""
+    text = (body or "").replace("＠", "@")
     if re.search(r"(?:^|[\s,，。:：;；(（])@(?:all|所有人|全体成员)(?=$|[\s,，。:：;；)）!！?？])", text, re.I) or "@所有人" in text or "@全体成员" in text:
         return {
             "all": True,
@@ -123,7 +123,9 @@ def parse_mentions(body, members_list):
     # 2. Match @tool fallback
     by_tool = {}
     for m in members_list:
-        by_tool.setdefault(m["tool"].lower(), []).append(m["name"])
+        tool = m["tool"].lower()
+        for alias in (("workbuddy","codebuddy") if tool in ("workbuddy","codebuddy") else (tool,)):
+            by_tool.setdefault(alias, []).append(m["name"])
     for tok in re.findall(r"@([A-Za-z0-9_.-]{1,48})", text):
         low = tok.lower()
         if low in by_tool:

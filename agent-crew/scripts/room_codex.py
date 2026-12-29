@@ -73,6 +73,8 @@ def executable(exe):
     if path.name.lower() not in ("codex.cmd","codex.ps1"):raise ValueError("未找到当前安装的 Codex 原生程序")
     pkg=path.parent/"node_modules"/"@openai"/"codex"
     candidates=list(pkg.glob("node_modules/@openai/codex-win32-*/vendor/*/bin/codex.exe"))+list(pkg.glob("vendor/*/codex/codex.exe"))
+    if not candidates:
+        candidates = list(pkg.glob("node_modules/@openai/codex-win32-*/vendor/*/codex/codex.exe")) + list(pkg.glob("vendor/*/bin/codex.exe"))
     if len(candidates)!=1:raise ValueError("无法唯一确定当前安装的 Codex 原生程序")
     return str(candidates[0])
 

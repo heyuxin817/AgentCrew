@@ -138,7 +138,14 @@ def enrich(result):
                     t.update(path=str(api_bat), source="用户目录")
 
     cb = result.get("codebuddy", {})
-    if cb.get("path") and not result["workbuddy"].get("path"):
+    if os.name == "nt" and not cb.get("path") and os.environ.get("LOCALAPPDATA"):
+        native = Path(os.environ["LOCALAPPDATA"]) / "codebuddy/bin/codebuddy.exe"
+        if native.is_absolute() and native.is_file():
+            cb.update(path=str(native), adapter=True, source="CodeBuddy 用户安装目录")
+    if cb.get("path") and (not result["workbuddy"].get("path") or
+                           os.getenv("AGENTCREW_CODEBUDDY") or
+                           Path(result["workbuddy"]["path"]).suffix.lower() == ".exe" and
+                           result["workbuddy"].get("desktop") == result["workbuddy"]["path"]):
         result["workbuddy"].update(
             path=cb["path"],
             adapter=True,

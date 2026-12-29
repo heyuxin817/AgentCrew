@@ -122,9 +122,11 @@ def models(agent, exe):
         if agent == "antigravity":
             items = re.findall(r"(?m)^([a-zA-Z0-9_.-]+)\t", s)
         else:
-            match = re.search(r"--model <model>.*?supported:\s*\(([^)]+)", s, re.S)
+            s = re.sub(r"\x1b\[[0-9;]*m", "", s)
+            match = re.search(r"--model\s+[<\[]model[>\]].*?(?:supported|choices)\s*:\s*[(\[]([^\])]+)", s, re.I | re.S)
             if match:
-                items = [x.strip() for x in match[1].split(",")]
+                items = [x for x in re.split(r"""[,\s'"]+""", match[1])
+                         if re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}", x)]
     return sorted(set(items))
 
 

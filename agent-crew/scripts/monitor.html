@@ -1321,6 +1321,63 @@ html[data-theme="light"] .tag.warn{
   box-shadow:0 1px 0 rgba(251,107,69,.14);
 }
 html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!important}
+/* Project hierarchy follows Linear project milestones and updates.
+   https://linear.app/docs/project-milestones
+   https://linear.app/docs/initiative-and-project-updates
+   Retain AgentCrew theme, original navigation, color tokens and motion. */
+#hub{padding:24px 26px!important}
+.hub-title b{font-size:21px!important;letter-spacing:.02em}
+#hubSelect{border-radius:9px!important;max-width:min(320px,70vw)!important}
+#hubNotice:empty{display:none}
+#hubBody .project-intro{margin:21px 0 16px;border-top:1px solid var(--line);padding-top:20px;display:flex;align-items:center;gap:16px}
+.project-icon{background:var(--accent-bg);color:var(--accent);border-radius:13px;flex:none;display:grid;place-items:center;width:50px;height:50px}
+.project-intro h3{margin:0 0 6px;font-size:17px;font-weight:600;line-height:1.6}
+.project-intro small,.desk-hint{color:var(--sub);font-size:13px}
+.project-stages{display:flex;align-items:center;gap:9px;padding:17px 20px;background:var(--bg-soft);border-radius:12px;margin:20px 0}
+.project-stages i{height:2px;background:var(--line-strong);flex:1}
+.project-stages span{display:inline-flex;align-items:center;gap:8px;color:var(--dim);font-size:13px;white-space:nowrap}
+.project-stages b{display:grid;place-items:center;height:23px;width:23px;border-radius:50%;background:var(--bg-elev);border:1px solid var(--line-strong);font-size:12px}
+.project-stages .pass b,.project-stages i.pass{background:var(--accent);color:#fff;border-color:transparent}
+.project-stages .pass{color:var(--text)}
+.project-stages .now b{background:var(--accent-2);color:white;border-color:transparent}
+.project-stages .now{color:var(--accent);font-weight:650}
+.desk-grid{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);gap:28px;margin-top:23px}
+.desk-grid>div{min-width:0}
+.desk-grid h4{margin:0 0 12px;font-weight:600;font-size:15px}
+.desk-file{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:16px;display:flex;gap:12px;align-items:center}
+.desk-file>div{flex:1;min-width:0}
+.desk-file>strong{font:600 16px monospace;background:var(--accent-bg);color:var(--accent);padding:10px;border-radius:9px}
+.desk-file b{font:600 15px monospace}
+.desk-file small{display:block;color:var(--sub);font-size:12px;margin-top:6px}
+.desk-file em{font-weight:600;font-size:12px;color:var(--accent);font-style:normal}
+.desk-file.pass em{color:var(--ok)}
+.desk-feed{border-left:1px solid var(--line);padding-left:24px}
+.desk-log{display:grid;gap:0;max-height:258px;overflow:auto;scrollbar-width:thin}
+.desk-log details{padding:9px 0;border-bottom:1px solid var(--line);color:var(--sub);font-size:12px;line-height:1.6}
+.desk-log summary{display:flex;gap:12px;align-items:center;color:var(--text);cursor:pointer;font-weight:550}
+.desk-log summary time{font:12px monospace;color:var(--dim)}
+.desk-log summary::before{content:'';background:var(--accent);border-radius:50%;width:6px;height:6px}
+.desk-log summary::after{content:'＋';margin-left:auto;color:var(--dim)}
+.desk-log details[open] summary::after{content:'−'}
+.desk-log details div{padding:6px 10px 0 18px;white-space:pre-wrap}
+.desk-actions{display:grid;gap:14px;min-width:0}
+.desk-actions input,.desk-actions select{border-radius:7px!important;background:var(--bg-soft)!important;padding:9px!important}
+.desk-save{background:var(--ok-bg);padding:14px;border-radius:10px;color:var(--ok);display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600}
+.desk-save button{flex:none}
+.other-jobs{margin:16px 0}
+.other-jobs>summary{padding:16px 20px;color:var(--sub);cursor:pointer;font-size:14px;font-weight:550}
+#chatRoster{overflow-y:auto;max-height:calc(100dvh - 240px);scrollbar-width:thin}
+.chat-main{min-width:0}
+#chatStream{height:clamp(350px,calc(100dvh - 450px),760px);max-height:none;scrollbar-width:thin}
+@media(max-width:920px){
+.desk-grid{grid-template-columns:minmax(0,1fr)}
+.desk-feed{border:0;padding:0}
+#chatRoster{max-height:160px}
+#hub{padding:16px!important}
+.project-stages{overflow:auto;padding:12px;gap:7px}.project-stages span{font-size:12px;gap:4px}.project-stages i{min-width:6px}
+.hub-ctrl{width:100%}#hubSelect{min-width:0!important;flex:1}
+.desk-actions{overflow:auto}
+}
 </style>
 
 <div class="shell">
@@ -1446,8 +1503,8 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
     <section class="hub-card" id="hub">
       <div class="hub-head">
         <div class="hub-title">
-          <b>让 AI 团队一起做个小项目</b>
-          <span>说一句你想做什么，系统会先给出分工方案，你确认后才开始干活</span>
+          <b>项目工作台</b>
+          <span>创建项目、确认分工，跟踪每一次交付</span>
         </div>
         <div class="hub-ctrl">
           <select aria-label="选择项目" class="search-in" style="margin:0;width:auto;min-width:170px;max-width:340px" id="hubSelect"></select>
@@ -1475,7 +1532,7 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
       <div id="hubBody" style="overflow-wrap:anywhere;margin-top:10px"></div>
     </section>
 
-    <div class="tasks-wrap">
+    <details class="other-jobs panel"><summary>日常任务与历史记录</summary><div class="tasks-wrap">
       <div class="panel">
         <input class="search-in" id="search" placeholder="搜索任务名称或负责人…" aria-label="搜索任务">
         <div id="taskList"></div>
@@ -1483,7 +1540,7 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
       <div class="panel" id="taskDetail"></div>
     </div>
 
-    <details class="adv-drawer" id="taskAdvDrawer">
+    </details><details class="adv-drawer" id="taskAdvDrawer">
       <summary>高级工具：任务协作图 · 单项派工 · 导入工作台配置</summary>
       <div class="adv-body">
         <div class="panel" style="margin-bottom:14px;padding:16px"><b>协作关系图</b> <small style="color:var(--sub)">点击任意卡片可切换查看</small><div id="flowGraph" style="overflow:auto;margin-top:8px"></div></div>
@@ -1564,14 +1621,14 @@ html[data-theme="light"] .pet-rail{border-bottom-color:rgba(15,23,42,.12)!import
           </div>
           <div class="chat-foot-row">
             <label title="不点名发消息时，自动请一位在线 AI 接话"><input type="checkbox" id="discussOnce" checked> 没点名时自动请一位 AI 接话</label>
-            <span id="roomGate" role="status" style="font-size:12px;color:var(--dim)"></span>
+            <button id="independentRoom" type="button" class="btn soft" hidden style="padding:4px 9px;font-size:12px"></button> <span id="roomGate" role="status" style="font-size:12px;color:var(--dim)"></span>
           </div>
           <div class="chat-opts" id="apiChatWrap" style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap" hidden>
             <label for="apiChatTarget" id="apiChatLabel">指定 API 成员（逐次确认）</label>
             <select id="apiChatTarget" class="search-in" style="width:auto;max-width:100%;margin:0"><option value="">普通群聊（不调用 API）</option></select>
           </div>
           <div class="chat-opts" id="chatWbOpt" style="margin-top:6px" hidden>
-            <label><input type="checkbox" id="chatPointsChk"> 本条允许 WorkBuddy 使用套餐积分回复</label>
+            <label><input type="checkbox" id="chatPointsChk"> 本条允许 WorkBuddy 使用积分（可能消耗加量包）</label>
           </div>
         </div>
       </div>
@@ -1748,6 +1805,18 @@ function syncPill(){
   const active=document.querySelector('.seg button.on');
   Motion.movePill($('.seg'),active,$('#segPill'));
 }
+let chatBottomFrame=0;
+function showLatestChat(){
+  const stream=$('#chatStream');
+  if(curTab!=='chat'||!stream||!stream.clientHeight)return;
+  stream.scrollTop=stream.scrollHeight;
+  const initial=stream.scrollTop;
+  cancelAnimationFrame(chatBottomFrame);
+  chatBottomFrame=requestAnimationFrame(()=>{
+    if(curTab==='chat'&&stream.clientHeight&&Math.abs(initial-stream.scrollTop)<2)
+      stream.scrollTop=stream.scrollHeight;
+  });
+}
 function switchTab(t){
   curTab=t;
   document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
@@ -1756,6 +1825,7 @@ function switchTab(t){
     pane.hidden=(k!==t);
   });
   syncPill();
+  if(t==='chat')showLatestChat();
   Motion.stagger($('#pane-'+t),'.qcard,.titem,.mcard,.fstep',true);
 }
 document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
@@ -1775,7 +1845,7 @@ if($('#refreshQuotaBtn'))$('#refreshQuotaBtn').onclick=async()=>{
   b.disabled=true;b.classList.add('is-spinning');if(lbl)lbl.textContent='刷新中…';
   try{
     await postAction({action:'refresh_quotas'});
-    toast('额度已刷新');
+    toast('正在重新检测客户端和额度');
     if(window.crewCelebrate)window.crewCelebrate();
   }catch{toast('刷新失败，请稍后重试');}
   finally{b.disabled=false;b.classList.remove('is-spinning');if(lbl)lbl.textContent='刷新额度';}
@@ -1859,7 +1929,7 @@ async function postAction(payload){
   const r=await fetch('action',{method:'POST',headers:{'Content-Type':'application/json','X-AgentCrew-Action':'1'},body:JSON.stringify(payload)});
   const out=await r.json();
   if(!r.ok||!out.ok){toast(out.error||'未能保存');return null;}
-  if(out.snapshot){data=out.snapshot;render();}
+  if(out.snapshot){rosterVersion++;lastRaw='';applySnapshot(out.snapshot);}
   toast('已保存');
   return out.result;
 }
@@ -1901,13 +1971,14 @@ function renderQuotaPane(){
     const q=quotas[key];
     if((!t&&!q)||(!t?.adapter&&!t?.desktop&&!q))continue;
     totalTools++;
+    if(data.disconnected?.includes(key)||(!t?.path&&['codex','workbuddy','antigravity'].includes(key)))continue;
     if((q?.kind==='doubao_cli'&&q.auth_state==='login')||q?.kind==='web_login')needLoginCount++;
     else if(!q?.paused&&q?.kind!=='unknown')readyTools++;
   }
   const supTitle=gov.supervisor&&gov.supervisor!=='未知'?who(gov.supervisor.toLowerCase()):'本机主管';
-  const heroTitle=needLoginCount
+  const heroTitle=data.probing?'正在检测本机工具和额度…':needLoginCount
     ?`${readyTools} / ${totalTools} 位 AI 已就绪 · 有 ${needLoginCount} 位待扫码登录`
-    :`主力与免费助手均在线（${readyTools} / ${totalTools}），随时可以开干`;
+    :`${readyTools} / ${totalTools} 个工具可用 · 发送前再核验`;
   const heroSub=`当前值班主管：${supTitle} · 直接在「AI 群聊」@它们对话，或在「一起干活」自动分工协作`;
   $('#summaryItems').innerHTML=`
     <div style="display:flex;align-items:center;gap:14px">
@@ -1965,7 +2036,7 @@ function renderQuotaPane(){
   if(guardEditing)return;
   const roomMembers=visibleMembers();
   const quotaSig=JSON.stringify({
-    q:quotas,
+    disconnected:data.disconnected, probing:data.probing, availability:data.chat?.availability, q:quotas,
     t:Object.fromEntries(order.map(k=>[k,!!(tools[k]?.adapter||tools[k]?.desktop)])),
     d:order.map(k=>jobs.filter(j=>(j.agent===k||(k==='workbuddy'&&j.agent==='codebuddy'))&&j.state==='accepted').length),
     m:roomMembers.map(m=>m.name+':'+m.tool),
@@ -1988,8 +2059,8 @@ function renderQuotaPane(){
   for(const key of order){
     const t=tools[key]||(key==='workbuddy'?tools.codebuddy:null);
     const q=quotas[key];
-    if(!t&&!q)continue;
-    if(!t?.adapter&&!t?.desktop&&!q)continue;
+    const offline=data.disconnected?.includes(key);
+    if(!offline&&!t?.adapter&&!t?.desktop&&!q&&!['codex','workbuddy'].includes(key))continue;
     const meta=key==='doubao'&&data?.doubao_work_enabled?{title:'豆包',mark:'豆',role:'中文问答与写作'}:NAMES[key]||{title:key,mark:key.slice(0,2).toUpperCase(),role:'AI 助手'};
     const doneNum=jobs.filter(j=>(j.agent===key||(key==='workbuddy'&&j.agent==='codebuddy'))&&j.state==='accepted').length;
     const sampleMem=roomMembers.find(m=>m.tool===key||(key==='workbuddy'&&m.tool==='codebuddy'));
@@ -2056,7 +2127,7 @@ function renderQuotaPane(){
       body=`<div class="qplain"><b>正在当前窗口帮你协调工作</b>直接跟它提需求，由它拆解并安排其他助手。</div>`;
     }else if(q?.kind==='points'){
       badge='<span class="tag ok">已接入</span>';
-      body=`<div class="qplain"><b>支持多种国产模型，按次确认使用</b>不提供实时余量百分比；系统默认防止乱扣额外积分。</div>`;
+      body=`<div class="qplain"><b>${data.wb_direct?'已配置积分直连':'积分型号需确认'}</b>客户端未提供可核实的积分余额。</div>`;
     }else if(q?.kind==='doubao_cli'){
       const isLogin=q.auth_state==='login';
       const isOff=q.auth_state==='offline';
@@ -2094,11 +2165,23 @@ function renderQuotaPane(){
       body=`<div class="qplain"><b>本机通道已连接</b>可以直接在群聊或项目中使用。</div>`;
     }
 
-    if(!actionBtn&&sampleMem&&!q?.paused&&q?.kind!=='unknown'){
+    if(offline){
+      badge='<span class="tag neutral">已断开</span>';
+      body='<div class="qplain"><b>已暂停新调用</b>已开始的任务继续运行，登录和记录保留。</div>';
+      actionBtn='';
+    }else if(data.probing||(['workbuddy','codex','antigravity'].includes(key)&&t?.path&&!data.catalog?.[key])||(['workbuddy','codex','antigravity'].includes(key)&&!t?.path)){
+      const checking=data.probing||!!t?.path;
+      badge='<span class="tag warn">'+(checking?'检测中':'未找到 CLI')+'</span>';
+      body='<div class="qplain">'+(checking?'检测完成后自动更新':key==='workbuddy'?'请安装并登录 CodeBuddy CLI，随后点刷新额度。仅登录桌面端可能无法群聊。':'请检查命令行工具已安装并登录，再点刷新额度。')+'</div>';
+      actionBtn='';
+    }else if(!actionBtn&&sampleMem&&data.chat?.availability?.[sampleMem.name]?.blocked===false){
       actionBtn=`<button class="btn soft jump-chat-at" data-at="${esc(memberMention(sampleMem))}" type="button" style="padding:5px 12px;font-size:12px">去群里 @它</button>`;
     }
 
-    body+=modelList(key,q,jobs);
+    if(!offline)body+=modelList(key,q,jobs);
+    if(data.interactive&&(offline||t?.adapter||t?.desktop||q)){
+      actionBtn='<span style="display:flex;gap:6px;flex-wrap:wrap">'+actionBtn+`<button type="button" class="btn soft" data-connect="${key}" data-enable="${offline?'1':'0'}" style="padding:5px 10px;font-size:12px">${offline?'重新连接':'断开连接'}</button></span>`;
+    }
     cards.push(`<div class="qcard spot">
       <i class="cbr tl" aria-hidden="true"></i><i class="cbr br" aria-hidden="true"></i>
       <div>
@@ -2108,10 +2191,17 @@ function renderQuotaPane(){
         </div>
         <div style="margin-top:14px">${body}</div>
       </div>
-      <div class="qfoot"><span>${doneNum?`已帮你完成 ${doneNum} 项任务`:'随时待命'}</span>${actionBtn||'<span>防误扣保护中</span>'}</div>
+      <div class="qfoot"><span>${offline?'已断开':doneNum?`已完成 ${doneNum} 项`:''}</span>${actionBtn||'<span>防误扣保护中</span>'}</div>
     </div>`);
   }
   grid.innerHTML=cards.join('');
+  grid.querySelectorAll('[data-connect]').forEach(b=>b.onclick=async()=>{
+    const enabled=b.dataset.enable==='1', tool=b.dataset.connect;
+    if(!enabled&&!confirm('断开 '+who(tool)+' 的全部型号？暂停新群聊和项目调用，保留登录、记录和正在运行的任务。'))return;
+    b.disabled=true;
+    try{if(await postAction({action:'agent_connection',tool,enabled}))toast(enabled?'已恢复接入，正在重新检测':'已断开，不再接收新调用');}
+    catch{toast('操作失败，请检查本地服务');}finally{b.disabled=false;}
+  });
   grid.querySelectorAll('.models[data-tool]').forEach(el=>el.querySelector('section').scrollTop=saved[el.dataset.tool]||0);
   grid.querySelectorAll('.jump-chat-at').forEach(b=>b.onclick=()=>{switchTab('chat');insertMention(b.dataset.at);});
   grid.querySelectorAll('.open-desk').forEach(b=>b.onclick=async()=>{
@@ -2284,35 +2374,343 @@ async function pairSubmit(commit){
 $('#pairPreview').onclick=()=>pairSubmit(false);
 $('#pairCommit').onclick=()=>pairSubmit(true);
 let hubSignature='',hubBusy=false;
+function hubControls(p, body) {
+  const store = (hubControls._c = hubControls._c || {});
+  const d = p.desk || {};
+  const people = Array.isArray(d.people) ? d.people : [];
+  const tasks = Array.isArray(p.tasks) ? p.tasks : [];
+  const hasTasks = tasks.length > 0;
+  const allAccepted = hasTasks && tasks.every(t => (t.status || t.state) === 'accepted');
+  const hasAnalysis = Array.isArray(d.analysis) && d.analysis.length > 0;
+  const aKey = hasAnalysis ? JSON.stringify(d.analysis) : '';
+  const norm = arr => (Array.isArray(arr) ? arr : []).map(r => ({
+    file: (r && r.file) || '',
+    task: (r && r.task) || '',
+    author: (r && r.author) || '',
+    reviewer: (r && r.reviewer) || ''
+  }));
+  const clamp = (v, lo, hi, def) => {
+    const n = parseInt(v, 10);
+    return Number.isNaN(n) ? def : Math.min(hi, Math.max(lo, n));
+  };
+
+  let st = store[p.id];
+  if (!st) {
+    st = store[p.id] = {
+      lead: p.lead || (people[0] ? people[0].name : ''),
+      rows: null,
+      aKey: '',
+      dirty: false,
+      limit: 8,
+      points: 0,
+      ans: {}
+    };
+  }
+  if (hasAnalysis && st.aKey !== aKey) {
+    st.rows = norm(d.analysis);
+    st.aKey = aKey;
+    st.dirty = false;
+  } else if (!st.rows || (!st.dirty && !hasAnalysis && !st.rows.length && Array.isArray(p.draft) && p.draft.length)) {
+    st.rows = norm(p.draft);
+  }
+  if (!st.lead && (p.lead || people[0])) st.lead = p.lead || people[0].name;
+
+  const inpS = 'background:transparent;color:inherit;border:1px solid var(--line);border-radius:4px;padding:4px 6px;font:inherit;font-size:12px;min-width:0;box-sizing:border-box;';
+  const req = async (payload, okMsg) => {
+    try {
+      const res = await wbRequest(Object.assign({ action: 'project_desk', id: p.id }, payload));
+      if (okMsg) toast(okMsg);
+      return res === undefined ? true : res;
+    } catch (e) {
+      toast((e && e.message) || String(e) || '操作失败');
+    }
+  };
+  const mkBtn = (label, pri, fn) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = pri ? 'btn pri' : 'btn';
+    b.textContent = label;
+    b.onclick = async () => {
+      if (b.disabled) return;
+      b.disabled = true;
+      try { await fn(); } finally { b.disabled = false; }
+    };
+    return b;
+  };
+  const optsHtml = (cur, showModel) => {
+    const options=people.filter(x=>!showModel||['codex','antigravity','workbuddy'].includes(x.tool));
+    const names = options.map(x => x.name);
+    const extra = !showModel && cur && !names.includes(cur) ? `<option value="${esc(cur)}" selected>${esc(cur)}</option>` : '';
+    return '<option value="">-</option>' + options.map(x => {
+      const txt = x.model ? `${x.name} (${x.model})` : x.name;
+      return `<option value="${esc(x.name)}"${x.name === cur ? ' selected' : ''}>${esc(txt)}</option>`;
+    }).join('') + extra;
+  };
+  const cleanRows = () => st.rows.map(r => ({
+    file: r.file || '',
+    task: r.task || '',
+    author: r.author || '',
+    reviewer: r.reviewer || ''
+  }));
+  const mkLimits = () => {
+    const w = document.createElement('span');
+    w.style.cssText = 'display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--sub);';
+    w.innerHTML = `<label>次数上限 <input name="hub-limit-${esc(p.id)}" type="number" min="1" max="20" value="${esc(st.limit)}" style="${inpS}width:56px;"></label>`
+      + `<label>WorkBuddy积分次数 <input name="hub-points-${esc(p.id)}" type="number" min="0" max="20" value="${esc(st.points)}" style="${inpS}width:56px;"></label>`;
+    const [li, pi] = w.querySelectorAll('input');
+    li.oninput = () => { st.limit = li.value; };
+    pi.oninput = () => { st.points = pi.value; };
+    return w;
+  };
+  const openPreview = async () => {
+    const res = await req({ op: 'preview' });
+    if (!res || typeof res !== 'object') return;
+    const dlg = document.createElement('dialog');
+    dlg.style.cssText = 'background:#14161a;color:inherit;border:1px solid var(--line);border-radius:8px;padding:14px;width:min(780px,90vw);max-height:84vh;color-scheme:dark;';
+    const head = document.createElement('div');
+    head.style.cssText = 'font-weight:600;margin-bottom:8px;';
+    head.textContent = '改动预览';
+    const pre = document.createElement('pre');
+    pre.style.cssText = 'margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:6px;max-height:58vh;overflow:auto;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word;';
+    const changes = Array.isArray(res.changes) ? res.changes : [];
+    const lines=changes.map(c=>c.diff||'').join('\n\n').split('\n');
+    for(const line of lines){
+      const span=document.createElement('span');span.textContent=line+'\n';
+      if(line.startsWith('+'))span.style.color='#78e0b0';else if(line.startsWith('-'))span.style.color='#ff9f9f';
+      pre.appendChild(span);
+    }
+    const foot = document.createElement('div');
+    foot.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;';
+    const close = () => { dlg.close(); dlg.remove(); };
+    const applyBtn = mkBtn('确认写入', true, async () => {
+      if (await req({ op: 'apply', commit: res.confirmation }, '已写入')) close();
+    });
+    if (!res.confirmation) applyBtn.disabled = true;
+    foot.append(mkBtn('关闭', false, close), applyBtn);
+    dlg.oncancel = e => { e.preventDefault(); close(); };
+    dlg.append(head, pre, foot);
+    document.body.appendChild(dlg);
+    dlg.showModal();
+  };
+
+  const box = document.createElement('section');
+  box.className='desk-actions';
+
+  const top = document.createElement('div');
+  top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--sub);';
+  const appliedLabel = p.applied ? (typeof p.applied === 'string' ? `已写入 · ${p.applied}` : '已写入') : '未写入';
+  const stateLabel = d.cancelled ? '已取消' : d.busy ? '执行中' : allAccepted ? '全部已验收' : hasTasks ? '进行中' : '待规划';
+  top.innerHTML = `<span>工作台 · ${esc(stateLabel)}</span><span style="border:1px solid var(--line);border-radius:999px;padding:1px 8px;">${esc(appliedLabel)}</span>`;
+  if(!p.applied)box.appendChild(top);
+
+    const liveLine = document.createElement('div');
+  liveLine.style.cssText='color:var(--sub);font-size:13px;line-height:1.8';
+  const meter=d.meter||{};
+  liveLine.textContent='累计调用 '+(meter.used??0)+' 次'+(d.busy?' · 本轮剩余上限 '+Math.max(0,meter.allowed-meter.used)+' 次':'');
+  if(d.current)liveLine.textContent+=' · '+d.current[0]+' 正在执行 · '+Math.max(0,Math.floor(Date.now()/1000)-d.current[1])+' 秒';
+  box.appendChild(liveLine);
+  if (d.message&&!p.applied) {
+    const msg = document.createElement('div');
+    msg.style.cssText = 'font-size:12px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;';
+    msg.innerHTML = esc(d.message);
+    box.appendChild(msg);
+  }
+
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+
+  if (p.applied) {
+    const paths=document.createElement('div');
+    paths.className='desk-save';paths.title=d.folder;paths.textContent='✓  已保存到项目文件夹';
+    paths.style.overflowWrap='anywhere';
+    paths.appendChild(mkBtn('复制文件夹路径',false,async()=>{await navigator.clipboard.writeText(d.folder);toast('路径已复制');}));
+    box.appendChild(paths);
+  } else if (d.cancelled) {
+    bar.appendChild(mkBtn('恢复', true, () => req({ op: 'restore' }, '已恢复')));
+    box.appendChild(bar);
+  } else if (d.busy) {
+    bar.appendChild(mkBtn('暂停', false, () => req({ op: 'pause' }, '已请求暂停')));
+    bar.appendChild(mkBtn('取消项目',false,()=>confirm('当前调用执行完后停止派工，保留已有进度？')&&req({op:'cancel'},'已请求取消')));
+    box.appendChild(bar);
+  } else {
+    if (d.waiting?.length) {bar.textContent='答复后再继续';} else if (!hasTasks) {
+      const leadRow = document.createElement('div');
+      leadRow.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--sub);';
+      leadRow.innerHTML = `<label style="display:inline-flex;gap:6px;align-items:center;">主管 <select name="hub-lead-${esc(p.id)}" style="${inpS}">${optsHtml(st.lead, true)}</select></label>`;
+      const ls = leadRow.querySelector('select');
+      if(!ls.value&&ls.options.length>1){ls.selectedIndex=1;st.lead=ls.value;}
+      ls.onchange = () => { st.lead = ls.value; };
+      leadRow.appendChild(mkBtn('+ 添加行', false, () => {
+        const defP = people[0] ? people[0].name : '';
+        st.rows.push({ file: '', task: '', author: defP, reviewer: defP });
+        st.dirty = true;
+        renderRows();
+      }));
+      box.appendChild(leadRow);
+
+      const tbl = document.createElement('div');
+      tbl.style.cssText = 'display:grid;gap:6px;';
+      const renderRows = () => {
+        tbl.innerHTML = '<div style="display:grid;grid-template-columns:1.1fr 1.8fr .9fr .9fr 28px;gap:6px;font-size:11px;color:var(--sub);"><span>文件</span><span>任务</span><span>作者</span><span>审查</span><span></span></div>';
+        st.rows.forEach((r, i) => {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:grid;grid-template-columns:1.1fr 1.8fr .9fr .9fr 28px;gap:6px;align-items:center;';
+          row.innerHTML = `<input name="hub-f-${esc(p.id)}-${i}" placeholder="文件路径" value="${esc(r.file)}" style="${inpS}">`
+            + `<input name="hub-t-${esc(p.id)}-${i}" placeholder="任务描述" value="${esc(r.task)}" style="${inpS}">`
+            + `<select name="hub-a-${esc(p.id)}-${i}" style="${inpS}">${optsHtml(r.author, false)}</select>`
+            + `<select name="hub-r-${esc(p.id)}-${i}" style="${inpS}">${optsHtml(r.reviewer, false)}</select>`;
+          const [fi, ti] = row.querySelectorAll('input');
+          const [as, rs] = row.querySelectorAll('select');
+          fi.oninput = () => { r.file = fi.value; st.dirty = true; };
+          ti.oninput = () => { r.task = ti.value; st.dirty = true; };
+          as.onchange = () => { r.author = as.value; st.dirty = true; };
+          rs.onchange = () => { r.reviewer = rs.value; st.dirty = true; };
+          row.appendChild(mkBtn('×', false, () => { st.rows.splice(i, 1); st.dirty = true; renderRows(); }));
+          tbl.appendChild(row);
+        });
+      };
+      renderRows();
+      box.appendChild(tbl);
+
+      bar.appendChild(mkBtn('请主管分析', !hasAnalysis, async () => {
+        const owner=people.find(m=>m.name===st.lead);
+        if(!owner)return toast('请选择主管');
+        const points=owner.tool==='workbuddy'&&owner.model!=='hy4flash-free'?1:0;
+        if (!confirm('请 '+owner.name+' ('+owner.model+') 分析将调用 1 次。'+(points?'将允许消耗现有 WorkBuddy 积分或加量包。':'')+'确认继续？')) return;
+        await req({ op: 'analyze', lead: st.lead, points, rows: cleanRows(), ack: true }, '已提交分析');
+      }));
+      if (hasAnalysis) {
+        bar.appendChild(mkLimits());
+        bar.appendChild(mkBtn('确认分工并开工', true, async () => {
+          const lim = clamp(st.limit, 1, 20, 8);
+          const pts = clamp(st.points, 0, 20, 0);
+          if (!confirm(`确认分工并开工？调用上限 ${lim} 次，WorkBuddy 积分上限 ${pts} 次。`)) return;
+          await req({ op: 'run', lead:st.lead, rows: cleanRows(), limit: lim, points: pts, ack: true }, '已开始执行');
+        }));
+      }
+    } else if (!allAccepted) {
+      bar.appendChild(mkLimits());
+      bar.appendChild(mkBtn('继续开工', true, async () => {
+        const lim = clamp(st.limit, 1, 20, 8);
+        const pts = clamp(st.points, 0, 20, 0);
+        if (!confirm(`确认继续执行？调用上限 ${lim} 次，WorkBuddy 积分上限 ${pts} 次。`)) return;
+        await req({ op: 'run', limit: lim, points: pts, ack: true }, '已继续执行');
+      }));
+    } else {
+      bar.appendChild(mkBtn('预览并写入', true, openPreview));
+    }
+
+    for(const t of tasks.filter(t=>['accepted','failed','timeout','review','interrupted'].includes(t.state)&&t.retries<2)){
+      bar.appendChild(mkBtn('打回 '+t.file,false,async()=>{
+        const text=prompt('请说明需要修改的具体问题，确认后进入返工队列，不会立即消耗额度。');
+        if(text?.trim())await req({op:'revise',task:t.id,revision:t.revision,text},'已打回');
+      }));
+    }
+    bar.appendChild(mkBtn('补充约定',false,async()=>{
+      const text=prompt('补充项目约定，后续执行和审查会看到。已通过的结果不会自动重做。');
+      if(text?.trim())await req({op:'note',text},'约定已记录');
+    }));
+    bar.appendChild(mkBtn('取消', false, async () => {
+      if (!confirm('确认取消当前项目？')) return;
+      await req({ op: 'cancel' }, '已取消');
+    }));
+    box.appendChild(bar);
+  }
+
+  const waiting = !d.cancelled && Array.isArray(d.waiting) ? d.waiting : [];
+  if (waiting.length) {
+    const wBox = document.createElement('div');
+    wBox.style.cssText = 'display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:6px;';
+    waiting.forEach(w => {
+      const k = `${w.id || ''}:${w.ref || ''}`;
+      const item = document.createElement('div');
+      item.style.cssText = 'display:grid;gap:6px;';
+      item.innerHTML = `<div style="font-size:12px;"><span style="color:var(--sub);">[${esc(w.ref || w.id || '待答复')}]</span> ${esc(w.text || '')}</div>`;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:6px;';
+      const inp = document.createElement('input');
+      inp.name = `hub-ans-${p.id}-${k}`;
+      inp.placeholder = '输入答复内容';
+      inp.value = st.ans[k] || '';
+      inp.style.cssText = inpS + 'flex:1;';
+      inp.oninput = () => { st.ans[k] = inp.value; };
+      row.append(inp, mkBtn('答复', true, async () => {
+        const text = (st.ans[k] || '').trim();
+        if (!text) return toast('请输入答复内容');
+        if (await req({ op: 'answer', task: w.id, ref: w.ref, text }, '已答复')) delete st.ans[k];
+      }));
+      item.appendChild(row);
+      wBox.appendChild(item);
+    });
+    box.appendChild(wBox);
+  }
+
+  const events = Array.isArray(d.events) ? d.events.slice(-10) : [];
+  if(d.current) {
+    const sync=()=>{
+      if(!liveLine.isConnected)return;
+      liveLine.textContent='累计调用 '+meter.used+' 次 · 本轮剩余上限 '+Math.max(0,meter.allowed-meter.used)+' 次 · '+d.current[0]+' 正在执行 · '+Math.max(0,Math.floor(Date.now()/1000)-d.current[1])+' 秒';
+      setTimeout(sync,1000);
+    };
+    setTimeout(sync,1000);
+  }
+  if (events.length) {
+    const ev = document.createElement('div');
+    ev.className='desk-log';
+    ev.innerHTML=events.slice().reverse().map(e=>{
+      const [at,id,...content]=e.split(' · '),detail=content.join(' · '),what=detail.split(' ')[0];
+      return '<details><summary><time>'+esc(at)+'</time>'+esc(what)+'<span class="desk-hint">'+esc(id==='主管'?id:'任务 '+id)+'</span></summary><div>'+esc(detail)+'</div></details>';
+    }).join('');
+    const feed=body.querySelector('.desk-feed');
+    if(feed)feed.appendChild(ev);else box.appendChild(ev);
+  }
+
+  (body.querySelector('.desk-work')||body).appendChild(box);
+}
+
 function drawHub(){
   const projects=data.projects||[],pick=$('#hubSelect'),lead=$('#hubLead');
   const roster=(data.members||[]).filter(m=>data.project_members?.includes(m.name));
   const stamp=JSON.stringify([projects,roster.map(m=>[m.name,m.model]),data.interactive]);
   if(hubSignature!==stamp){
-    const prior=pick.value,owner=lead.value;
+    const prior=pick.value||(!hubSignature&&location.hash.split('/')[1]),owner=lead.value;
     hubSignature=stamp;
     pick.innerHTML='<option value="">全部项目 · '+projects.length+'</option>'+projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.goal.slice(0,42))+' · '+esc(p.id)+'</option>').join('');
     if(projects.some(p=>p.id===prior))pick.value=prior;
+    else if(!hubSignature&&projects.length===1)pick.value=projects[0].id;
     lead.innerHTML=roster.map(m=>'<option value="'+esc(m.name)+'">'+esc(m.name)+' · '+esc(m.model)+'</option>').join('');
     if(roster.some(m=>m.name===owner))lead.value=owner;
   }
-  const paired=roster.filter(a=>roster.some(b=>(a.tool==='mock')===(b.tool==='mock')&&(a.tool!==b.tool||a.model!==b.model)));
+  const paired=roster.filter(a=>['codex','antigravity','workbuddy'].includes(a.tool)&&roster.some(b=>(a.tool==='mock')===(b.tool==='mock')&&(a.tool!==b.tool||a.model!==b.model)));
+  [...lead.options].forEach(o=>o.disabled=!paired.some(m=>m.name===o.value));
+  if(paired.length&&!paired.some(m=>m.name===lead.value))lead.value=paired[0].name;
   $('#hubSetup').hidden=!!paired.length||!data.interactive;
   $('#hubNew').disabled=!data.interactive||!paired.length;
   $('#hubCreate').disabled=hubBusy||!data.interactive||!paired.some(m=>m.name===lead.value);
   const p=projects.find(x=>x.id===pick.value);
   const phase=x=>x.error?'读取失败':x.applied?'已写入':x.tasks.length?x.tasks.filter(t=>t.state==='accepted').length+' / '+x.tasks.length+' 已验收':(STATES[x.phase]?.label||x.phase)+' · 主管拆解';
   const body=$('#hubBody');
+  if(body.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select'))return;
   if(!p){
     body.innerHTML=projects.length?'<div class="pairGrid">'+projects.map(x=>'<button type="button" class="btn" data-project="'+esc(x.id)+'" style="height:auto;display:block;text-align:left;padding:12px;white-space:normal">'+esc(x.goal.slice(0,70))+'<br><small>'+esc(phase(x))+'</small></button>').join('')+'</div>':'<small style="color:var(--sub)">从一句目标开始。项目独立保存，下方是当前账本的任务。</small>';
     body.querySelectorAll('[data-project]').forEach(b=>b.onclick=()=>{pick.value=b.dataset.project;drawHub()});return
   }
   if(p.error){body.textContent='项目暂不可读，请稍后刷新。';return}
-  body.innerHTML='<div style="margin:12px 0"><b>'+esc(p.goal)+'</b><div style="margin-top:6px;color:var(--sub)">主管 '+esc(p.lead)+'　'+esc(phase(p))+'　·　projects/'+esc(p.id)+'</div></div>'+
-    (p.tasks.length?'已确认分工':'本地建议 · 等待主管核对')+
-    '<div class="pairGrid">'+(p.tasks.length?p.tasks:p.draft).map(t=>'<div style="padding:12px;border:1px solid var(--line);border-radius:10px"><b>'+esc(t.file)+'</b><div style="margin:6px 0">'+esc(t.author)+' → '+esc(t.reviewer)+'</div><small>'+esc(t.task||STATES[t.state]?.label||t.state)+' '+(t.retries?' · 返工 '+t.retries+' 次':'')+'</small></div>').join('')+'</div>'+
-    (p.notes.length?'<div style="white-space:pre-wrap">项目约定 · '+esc(p.notes.join('\n'))+'</div>':'')+
-    '<small style="color:var(--sub)">切换仅影响项目中心，下方保留当前账本的任务。</small>';
+  const complete=p.tasks.length&&p.tasks.every(t=>t.state==='accepted');
+  const step=p.applied?5:complete?4:p.tasks.some(t=>t.state==='peer-queued'||t.state==='review'||t.state==='failed')?3:p.tasks.length?2:p.desk?.analysis?.length?1:0;
+  const stages=['需求分析','确认分工','协作执行','交叉审查','保存成果'];
+  const stageHtml=stages.map((v,i)=>(i?'<i class="'+(i<=step?'pass':'')+'"></i>':'')+'<span class="'+(i<step?'pass':i===step?'now':'')+'"><b>'+(i<step?'✓':i+1)+'</b>'+v+'</span>').join('');
+  const fileHtml=p.tasks.map(t=>'<div class="desk-file '+(t.state==='accepted'?'pass':'')+'"><strong>&lt;/&gt;</strong><div><b>'+esc(t.file)+'</b><small>'+esc(t.author)+' → '+esc(t.reviewer)+'　·　返工 '+Number(t.retries)+' 次</small></div><em>'+esc(STATES[t.state]?.label||t.state)+'</em></div>').join('');
+  body.innerHTML='<div class="project-intro"><span class="project-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 6a2 2 0 012-2h5l3 3h6a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 10h18"/></svg></span><div><h3>'+esc(p.goal)+'</h3><small>主管 '+esc(p.lead)+'　/　'+esc(p.id)+'</small></div></div><div class="project-stages">'+stageHtml+'</div>'+
+    '<div class="desk-grid"><div class="desk-work"><h4>'+(p.tasks.length?'交付文件':'分工方案')+'</h4>'+fileHtml+
+    (p.notes.length?'<p class="desk-hint">'+esc(p.notes.join(' · '))+'</p>':'')+'</div><div class="desk-feed"><h4>项目动态</h4></div></div>';
+  if(p.desk&&data.interactive){
+    $('#hubNotice').textContent='';
+    hubControls(p,body);
+    if(!p.tasks.length)for(const r of p.desk.analysis||[]){
+      const item=document.createElement('p');item.textContent=r.file+' · '+r.task+' · 必查 '+r.must.join(' / ');body.appendChild(item)
+    }
+  }
 }
 $('#hubLead').onchange=drawHub;
 $('#hubAdd').onclick=()=>{
@@ -2699,10 +3097,18 @@ function renderChatPane(){
   for(const m of apiMembers){const info=apiProfile(m.model), avail=data.chat?.availability?.[m.name];const opt=new Option(memberLabel(m)+' · '+(info?.model||m.model),m.name);opt.disabled=avail?.blocked!==false;apiSelect.add(opt);}
   if([...apiSelect.options].some(x=>x.value===prevApi&&!x.disabled))apiSelect.value=prevApi;
   const stopped=!data.included_chat && !!data.governance?.launch_gate?.blocked;
-  $('#roomGate').textContent=stopped?'后台任务已暂停 · 群聊仍可直接问':data.wb_direct?'点击下方名字或直接发消息':'点名 @AI 单独问，或 @所有人 全员回答';
+  const independent=$('#independentRoom');
+  independent.hidden=!data.interactive||data.included_chat||(!stopped&&!data.separate_room);
+  independent.textContent=data.separate_room?'关闭独立群聊':'开启独立群聊';
+  independent.onclick=async()=>{
+    const enabled=!data.separate_room;
+    if(enabled&&!confirm('允许 Codex 和 WorkBuddy 群聊独立使用账号额度，不受项目次数限制？包含 @所有人和自动接话，仍检查 Codex 额度和付费保护，积分型号需逐条确认。'))return;
+    try{await postAction({action:'separate_room',enabled,ack:enabled});}catch{toast('无法更新群聊设置');}
+  };
+  $('#roomGate').textContent=data.separate_room?'Codex / WorkBuddy 独立群聊已开启':stopped?'项目次数已暂停 · 可单独开启群聊':data.wb_direct?'点击下方名字或直接发消息':'点名 @AI 单独问，或 @所有人 全员回答';
   for(const box of [$('#chatPointsChk')]){
-    box.disabled=stopped;
-    if(stopped)box.checked=false;
+    box.disabled=stopped&&!data.separate_room;
+    if(box.disabled)box.checked=false;
   }
   $('#chatWbOpt').hidden=data.wb_direct||(data.included_chat&&!data.wb_confirm_once)||!rawMembers.some(m=>m.tool==='workbuddy'||m.tool==='codebuddy');
   if(!$('#addMemberBox').hidden)renderPickList();
@@ -2717,8 +3123,8 @@ function renderChatPane(){
     const q=quotas[m.tool]||{};
     const availability=data.chat?.availability?.[m.name]||{state:'unknown',reason:'状态核对中',blocked:true};
     const paused=availability.blocked===true;
-    const needLogin=(m.tool==='doubao'||m.tool==='muse')&&q.kind==='web_login'||(q.kind==='doubao_cli'&&q.auth_state==='login');
-    const stateNames={ready:'在线',web:'在线',authorizing:'扫码中',points:'可用',mock:'演练',on_demand:'按需',quota:'额度暂停',reserve:'预留中',billing:'防扣费暂停',unknown:'待确认',local:'已暂停',offline:'未接入',login:'待登录'};
+    const needLogin=availability.state!=='disconnected'&&((m.tool==='doubao'||m.tool==='muse')&&q.kind==='web_login'||(q.kind==='doubao_cli'&&q.auth_state==='login'));
+    const stateNames={disconnected:'已断开',probing:'检测中',ready:'在线',web:'在线',authorizing:'扫码中',points:'可用',mock:'演练',on_demand:'按需',quota:'额度暂停',reserve:'预留中',billing:'防扣费暂停',unknown:'待确认',local:'已暂停',offline:'未接入',login:'待登录'};
     const stateClass=paused?'grey':['points','web','on_demand','mock'].includes(availability.state)?'warn':'';
     let sub=isThink?'正在思考回复…':needLogin?'点右侧「去登录」扫一次码就能聊':paused?sysText(availability.reason):'点我即可向它提问';
     if(m.tool==='dot'){
@@ -2780,7 +3186,8 @@ function renderChatPane(){
 
   // Render WeChat-style message stream
   const stream=$('#chatStream');
-  const nearBottom=stream.scrollHeight-stream.scrollTop-stream.clientHeight<80;
+  const previousTop=stream.scrollTop;
+  const nearBottom=!stream.children.length||stream.scrollHeight-previousTop-stream.clientHeight<80;
   const shown=new Set();
   const htmlMsgs=msgs.map(m=>{
     if(m.legacy_notice){
@@ -2816,7 +3223,7 @@ function renderChatPane(){
     :'';
 
   stream.innerHTML=(htmlMsgs+thinkHtml)||'<div class="empty-box" style="margin:auto"><b>AI 群聊已就绪</b><span>点下方 <b>@所有人</b> 或点某位 AI 的名字，输入问题按回车，AI 就会直接在群里回复你</span></div>';
-  if(nearBottom||thinkNames.length)stream.scrollTop=stream.scrollHeight;
+  if(nearBottom)showLatestChat();else stream.scrollTop=previousTop;
   paintStatuses();
 }
 
@@ -2849,7 +3256,7 @@ async function sendChatMsg(){
   chatSending=true;
   try{
     const result=await postAction({...req,client_message_id:pendingChat.id});
-    if(result){if(inp.value===val)inp.value='';pendingChat=null;$('#apiChatTarget').value='';if($('#chatPointsChk'))$('#chatPointsChk').checked=false;}
+    if(result){showLatestChat();if(inp.value===val)inp.value='';pendingChat=null;$('#apiChatTarget').value='';if($('#chatPointsChk'))$('#chatPointsChk').checked=false;}
   }catch{toast('未确认送达，可原样再点一次，不会重复派发');}
   finally{chatSending=false;}
 }
@@ -3188,6 +3595,7 @@ async function refresh(){
     if(!fixed)setTimeout(refresh,3000);
   }
 }
+if(location.hash.startsWith('#tasks'))switchTab('tasks');
 if(location.hash==='#chat')switchTab('chat');
 refresh();
 pollRoom();

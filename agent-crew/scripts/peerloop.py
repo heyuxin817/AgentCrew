@@ -1,5 +1,6 @@
 """Explicit two-member review, with bounded revision and no retries on provider errors."""
 import json
+import os
 import subprocess
 import sys
 import time
@@ -9,6 +10,10 @@ import members
 
 
 SUPPORTED = {"doubao", "muse", "mock", "codex", "antigravity", "workbuddy"}
+
+
+def project_env():
+    return {k:v for k,v in os.environ.items() if not any(x in k.upper() for x in ('API_KEY','PASSWORD','SECRET','TOKEN','CREDENTIAL','GOOGLE_GENAI_USE_VERTEXAI'))}
 
 
 def supported(m):
@@ -94,6 +99,7 @@ def run(c, db, home, a):
     if live:
         for member in (author,reviewer):
             tool=member["tool"]
+            c.require(not c.disconnected(home, tool), "Agent 已在看板断开，请先重新连接")
             if tool in ("doubao","muse"):
                 c.require(tool in getattr(a,"project_tools",()),"Use project-run with explicit text tools")
                 if tool=="doubao":
@@ -152,9 +158,10 @@ def run(c, db, home, a):
             if state == "review":
                 c.control(db,home,SimpleNamespace(command="review",id=key))
                 continue
+            if getattr(a,"stop",None) and a.stop.is_set(): raise ValueError("已暂停")
             peer = state=="peer-queued"
             tool = j["peer"] if peer else j["agent"]
-            args = [sys.executable,"-I","-B",c.__file__,"--home",str(home),"run","--only",key,"--timeout","100"]
+            args = [sys.executable,"-I","-B",c.__file__,"--home",str(home),"run","--only",key,"--timeout","300" if tool in ("workbuddy","antigravity") and hasattr(a,"project_tools") else "100"]
             if live:
                 exe = tools.get(tool,{}).get("path")
                 c.require(exe,"Missing adapter")
@@ -171,7 +178,7 @@ def run(c, db, home, a):
                     else:
                         quotas[peer]-=1
         try:
-            r=subprocess.run(args,capture_output=True,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+            r=subprocess.run(args,env=project_env(),capture_output=True,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         finally:
             if live and needs_points(reviewer if peer else author):
                 db.execute("UPDATE point_consent SET spent=1 WHERE job=?",(key,))
